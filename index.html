@@ -69,14 +69,14 @@ a:{p:circle(20),say:"A vowels",word:"I",circle:1,tip:"Large circle, counterclock
 e:{p:circle(8),say:"E vowels (and short i)",word:"he",circle:1,tip:"Small circle. Alone it means he."}};
 const symbols=Object.keys(S);
 // Unit 1 words from the manual: optional H dot, circle, consonant, circle.
-"eke:ek egg:eg ache:ak key:ke gay:ga aim:am ate:at add:ad eat:et hid:hed ear:er ill:el air:ar ail:al ray:ra tea:te day:da may:ma me:me eddy:ede array:ara airy:are alley:ale hack:hak hag:hag ham:ham heat:het head:hed heed:hed hate:hat".split(" ").forEach(e=>{
-const[word,code]=e.split(":"),[,h,a,c,b]=code.match(/^(h?)([ae]?)([kgrlnmtd])([ae]?)$/),base=S[c].p,side="rl".includes(c)?-1:1;
+"eke:ek egg:eg ache:ak key:ke gay:ga aim:am ate:at add:ad eat:et hid:hed ear:er ill:el air:ar ail:al ray:ra tea:te day:da may:ma me:me eddy:ede array:ara airy:are alley:ale hack:hak hag:hag ham:ham heat:het head:hed heed:hed hate:hat I_will:al he_can:ek it_will:tl I_am:am I_can:ak I_would:ad I_go:ag he_will:el he_would:ed I_cannot:akn I_will_not:aln he_cannot:ekn".split(" ").forEach(e=>{
+const[w0,code]=e.split(":"),word=w0.replace(/_/g," "),[,h,a,cs,b]=code.match(/^(h?)([ae]?)([kgrlnmtd]+)([ae]?)$/),base=[...cs].reduce((o,c)=>{const[x,y]=o.at(-1)||[0,0];return[...o,...S[c].p.map(q=>[q[0]+x,q[1]+y])]},[]),side=c=>"rl".includes(c)?-1:1;
 // A loop touching the stroke at point J, on the inside of curves and under straight strokes.
-const loop=(v,J,q,z)=>{const d=Math.hypot(z[0]-q[0],z[1]-q[1]),ux=(z[0]-q[0])/d,uy=(z[1]-q[1])/d,[w,t]=v=="a"?[14,9]:[6,4.5];return Array.from({length:32},(_,i)=>{const g=i/31*2*Math.PI,x=w*Math.sin(g),y=side*t*(1-Math.cos(g));return[J[0]+ux*x-uy*y,J[1]+uy*x+ux*y]})};
-const p=[...a?loop(a,base[0],base[0],base[2]):[],...base,...b?loop(b,base[47],base[45],base[47]):[]];
-const parts=[h&&"H dot",a&&a.toUpperCase()+" circle",c.toUpperCase(),b&&b.toUpperCase()+" circle"].filter(Boolean).join(" + ");
-S["w:"+word]={p,word,code,n:word,dot:!!h,say:parts,tip:`Write ${parts}${h?". Add the dot above the start last":" in one motion"}.`}});
-const keys=Object.keys(S),label=k=>S[k].n||k.toUpperCase(),words=keys.slice(symbols.length);
+const loop=(v,J,q,z,c)=>{const d=Math.hypot(z[0]-q[0],z[1]-q[1]),ux=(z[0]-q[0])/d,uy=(z[1]-q[1])/d,[w,t]=v=="a"?[14,9]:[6,4.5];return Array.from({length:32},(_,i)=>{const g=i/31*2*Math.PI,x=w*Math.sin(g),y=side(c)*t*(1-Math.cos(g));return[J[0]+ux*x-uy*y,J[1]+uy*x+ux*y]})};
+const p=[...a?loop(a,base[0],base[0],base[2],cs[0]):[],...base,...b?loop(b,base.at(-1),base.at(-3),base.at(-1),cs.at(-1)):[]];
+const parts=[h&&"H dot",a&&a.toUpperCase()+" circle",...cs.toUpperCase(),b&&b.toUpperCase()+" circle"].filter(Boolean).join(" + ");
+S[(w0.includes("_")?"p:":"w:")+word]={p,word,code,n:word,dot:!!h,say:parts,tip:`Write ${parts}${h?". Add the dot above the start last":" in one motion"}.`}});
+const keys=Object.keys(S),label=k=>S[k].n||k.toUpperCase(),words=keys.slice(symbols.length),kindOf=t=>keys.filter(k=>k.startsWith(t));
 const dotAt=r=>[r[0][0],Math.min(...r.slice(0,32).map(q=>q[1]))-9];
 let P={stat:{},lesson:0,pen:2.5,secs:3,ink:"#2d2e2b",guides:true};
 try{Object.assign(P,JSON.parse(localStorage.gregg||"{}"))}catch{}
@@ -158,7 +158,7 @@ document.onclick=e=>{const b=e.target.closest("[data-a]");if(b)act(b.dataset.a)}
 $("#pen").value=P.pen;$("#ink").value=P.ink;$("#guides").checked=P.guides;$("#secs").value=P.secs;const dg=$("#set");$("#gear").onclick=()=>{$("#msg").textContent="";dg.showModal()};$("#close").onclick=()=>dg.close();dg.onclick=e=>{if(e.target==dg){const r=dg.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dg.close()}};$("#secs").onchange=e=>{P.secs=+e.target.value;save()};
 ["pen","ink","guides"].forEach(i=>$("#"+i).oninput=e=>{P[i]=i=="guides"?e.target.checked:i=="pen"?+e.target.value:e.target.value;save();draw()});
 $("#imp").onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(typeof d.stat!="object"||!Object.values(d.stat).every(x=>x&&[x.n,x.ok,x.box,x.due].every(Number.isFinite)))throw 0;P.stat=d.stat;save();ui()}catch{$("#msg").textContent="That file isn't a Gregg Studio progress export."}e.target.value=""};
-const dl=$("#lib"),groups={All:keys,Symbols:symbols,Words:words,Curves:["k","g","r","l"],Straight:["n","m","t","d"],Circles:["a","e"]};let filter="All",query="",libAnim=0;
+const dl=$("#lib"),groups={All:keys,Symbols:symbols,Words:kindOf("w:"),Phrases:kindOf("p:"),Curves:["k","g","r","l"],Straight:["n","m","t","d"],Circles:["a","e"]};let filter="All",query="",libAnim=0;
 function sketch(c,k,part=999){c.width=360;c.height=240;const x=c.getContext("2d"),p=S[k].p,xs=p.map(q=>q[0]),ys=p.map(q=>q[1]),z=Math.min(3,320/(Math.max(...xs)-Math.min(...xs)||1),180/(Math.max(...ys)-Math.min(...ys)||1)),ox=180/z-(Math.min(...xs)+Math.max(...xs))/2,oy=120/z-(Math.min(...ys)+Math.max(...ys))/2,r=p.map(q=>[q[0]+ox,q[1]+oy]);x.scale(z,z);path(x,r.slice(0,part),7.5/z,"#262724");if(S[k].dot&&part>=p.length)path(x,[dotAt(r)],12/z,"#262724");x.fillStyle="#4d6040";x.beginPath();x.arc(r[0][0],r[0][1],9/z,0,7);x.fill()}
 const score=k=>{const t=P.stat[k];return t?Math.round(acc(k)*100)+"% over "+t.n+(t.due<Date.now()?", due":""):"Not practiced"};
 function grid(){cancelAnimationFrame(libAnim);$("#libh").textContent="Library";$("#libb").innerHTML=`<div class="row">${Object.keys(groups).map(g=>`<button data-f="${g}" aria-pressed="${g==filter}">${g}</button>`).join("")}</div><input id="q" type="search" placeholder="Search" aria-label="Search library" value="${query}" style="width:100%;margin-bottom:8px;border-color:var(--line)"><div class="cards">${groups[filter].map(k=>`<button class="card" data-k="${k}"><canvas aria-hidden="true"></canvas><b>${label(k)}</b> ${S[k].code?"":S[k].word}<small>${score(k)}</small></button>`).join("")}</div>`;dl.querySelectorAll(".card").forEach(b=>sketch(b.querySelector("canvas"),b.dataset.k));const q=$("#q");q.oninput=()=>{query=q.value;const v=query.trim().toLowerCase();dl.querySelectorAll(".card").forEach(b=>{const t=S[b.dataset.k];b.hidden=![label(b.dataset.k),t.word,...t.also||[]].some(x=>x.toLowerCase().includes(v))})};q.oninput()}
