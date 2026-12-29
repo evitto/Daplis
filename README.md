@@ -1,2 +1,14 @@
-# Daplis
-Learn Gregg Shorthand, one stroke at a time.
+# Gregg Studio
+
+Practice Gregg Shorthand (Anniversary, 1929) by hand. One static `index.html`, no build step, no backend. Progress stays in your browser.
+
+## Run locally
+`python3 -m http.server` then open http://localhost:8000
+
+## Deploy
+Settings → Pages → Source: **Deploy from a branch**, then `main` and `/ (root)`. Every push to `main` publishes.
+
+## Scope
+Unit 1 strokes (K G R L N M T D), the A and E circles, and their one-stroke brief forms. Outlines are independent approximations from the manual's text description, not yet checked against its plates. Source: https://greggshorthand.github.io/anunit01.html
+
+Not yet built: joined words, phrases, sentences, later units, offline caching.

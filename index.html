@@ -1,0 +1,115 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gregg Studio</title><style>
+:root{--bg:#f7f5ee;--paper:#fffdf7;--ink:#2d2e2b;--mute:#77786f;--acc:#4d6040;--line:#dbd8cc;--bad:#a9573f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:760px;margin:auto;padding:16px}h1{font:600 22px Georgia,serif;margin:0}p{margin:8px 0}small,.m{color:var(--mute)}
+nav,.row{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;align-items:center}
+button,select,input,.btn{font:inherit;background:none;color:inherit;border:1px solid var(--line);border-radius:6px;padding:7px 12px;cursor:pointer}
+button[aria-pressed=true],.go{background:var(--acc);border-color:var(--acc);color:#fff}
+canvas#c{width:100%;aspect-ratio:3/2;background:var(--paper);border:1px solid var(--line);touch-action:none;display:block}
+#prompt{font:28px Georgia,serif;min-height:42px}#thumbs canvas{width:100px;border:1px solid var(--line);background:var(--paper)}
+</style></head><body><main>
+<h1>Gregg Studio</h1><small>Learn the art of shorthand. Anniversary edition (1929), Unit 1.</small>
+<nav id="nav"></nav><p id="sum" class="m"></p>
+<div id="prompt"></div><div class="row" id="opts"></div>
+<canvas id="c" aria-label="Writing area"></canvas>
+<div class="row" id="tools"><button data-a="undo">Undo</button><button data-a="redo">Redo</button><button data-a="clear">Clear</button><button data-a="ref">Show reference</button><button data-a="demo">Play stroke</button><button data-a="submit" class="go">Check</button><button data-a="next">Next</button></div>
+<div id="fb" aria-live="polite"></div><div class="row" id="thumbs"></div>
+<details><summary>Settings and sources</summary>
+<div class="row"><label>Pen <input id="pen" type="range" min="1" max="6" step=".5"></label><input id="ink" type="color"><label><input id="guides" type="checkbox"> Guide lines</label></div>
+<div class="row"><button data-a="export">Export progress</button><label class="btn">Import progress<input id="imp" type="file" accept=".json" hidden></label><button data-a="reset">Reset progress</button></div>
+<p><small>Lesson facts follow <a href="https://greggshorthand.github.io/anunit01.html">Anniversary Manual, Unit 1</a> (J. R. Gregg, 1929). The outlines here are independent geometric drawings from that description, not traced from the plates, so check their shapes against the plates. Scores measure shape similarity only; they do not verify your shorthand.</small></p></details>
+</main><script>
+const $=s=>document.querySelector(s), W=360,H=240,BASE=160;
+// Units: ruled lines are 100 apart. Strokes start at 0,0.
+const bez=(a,b,c,d)=>Array.from({length:48},(_,i)=>{const t=i/47,u=1-t;return[0,1].map(k=>u*u*u*a[k]+3*u*u*t*b[k]+3*u*t*t*c[k]+t*t*t*d[k])});
+const over=(w,h)=>bez([0,0],[.35*w,-h],[1.02*w,-1.15*h],[w,0]), under=(w,h)=>bez([0,0],[-.02*w,1.15*h],[.65*w,h],[w,0]);
+const line=(x,y)=>bez([0,0],[x/3,y/3],[2*x/3,2*y/3],[x,y]);
+const circle=r=>Array.from({length:48},(_,i)=>{const a=-i/47*2*Math.PI;return[r*Math.cos(a)-r,r*Math.sin(a)]});
+const S={
+k:{p:over(55,18),say:"K, as in cake",word:"can",tip:"Arch, left to right. Deeper toward the end."},
+g:{p:over(105,32),say:"hard G, as in game",word:"go",tip:"Same shape as K, about twice as long."},
+r:{p:under(55,18),say:"R",word:"are",also:["our","hour"],tip:"Saucer, left to right. Deeper at the beginning."},
+l:{p:under(105,32),say:"L",word:"will",also:["well"],tip:"Same shape as R, about twice as long."},
+n:{p:line(35,0),say:"N",word:"not",also:["in"],tip:"Short straight line, left to right."},
+m:{p:line(85,0),say:"M",word:"am",also:["more"],tip:"Long straight line, left to right."},
+t:{p:line(30,-30),say:"T",word:"it",also:["at"],tip:"Short stroke, struck upward."},
+d:{p:line(66,-66),say:"D",word:"would",tip:"Long upward stroke, about two thirds of the line height."},
+a:{p:circle(20),say:"A vowels",word:"I",circle:1,tip:"Large circle, counterclockwise. Alone it means I."},
+e:{p:circle(8),say:"E vowels (and short i)",word:"he",circle:1,tip:"Small circle. Alone it means he."}};
+const keys=Object.keys(S);
+let P={stat:{},lesson:0,pen:2.5,ink:"#2d2e2b",guides:true};
+try{Object.assign(P,JSON.parse(localStorage.gregg||"{}"))}catch{}
+const save=()=>{try{localStorage.gregg=JSON.stringify(P)}catch{}};
+let mode="Learn",kind="Write",cur=keys[P.lesson]||"k",strokes=[],redo=[],live=null,show=true,done=false,rep=0,total=5,anim=0,hide=false,confirmReset=0;
+const cv=$("#c"),cx=cv.getContext("2d");
+// centre a reference on the writing area
+function placed(k){const p=S[k].p,xs=p.map(q=>q[0]),ys=p.map(q=>q[1]),dx=W/2-(Math.min(...xs)+Math.max(...xs))/2,dy=BASE-Math.max(...ys);return p.map(q=>[q[0]+dx,q[1]+dy])}
+function path(c,pts,w,col,dash=[]){c.strokeStyle=col;c.lineWidth=w;c.lineCap=c.lineJoin="round";c.setLineDash(dash);c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));if(pts.length==1)c.lineTo(pts[0][0]+.1,pts[0][1]);c.stroke();c.setLineDash([])}
+function mine(c,s){if(s.length<2)return path(c,s,P.pen,P.ink);for(let i=1;i<s.length;i++)path(c,[s[i-1],s[i]],P.pen*(.5+(s[i][2]||.5)),P.ink)}
+function guideStyle(){if(mode=="Trace")return show?["#b9b7ad",[5,5]]:null;if(mode=="Repeat"){const f=[["#8d8f84",[]],["#c6c4ba",[]],["#c6c4ba",[4,6]],null][Math.min(3,Math.floor(rep*4/total))];return show?["#8d8f84",[]]:f}return show?["#9da592",[5,4]]:null}
+function draw(part){const d=devicePixelRatio||1,w=cv.clientWidth*d,h=w*H/W;if(cv.width!=Math.round(w)){cv.width=w;cv.height=h}cx.setTransform(cv.width/W,0,0,cv.width/W,0,0);cx.clearRect(0,0,W,H);
+if(P.guides){path(cx,[[0,BASE-100],[W,BASE-100]],.6,"#e3e0d5");path(cx,[[0,BASE],[W,BASE]],1,"#c9c6b8")}
+const g=kind=="Read"&&mode=="Practice"?["#2d2e2b",[]]:guideStyle();
+if(g){const r=placed(cur);path(cx,r,2,g[0],g[1]);if(!(mode=="Practice"&&kind=="Read")){const a=r[0],i=S[cur].circle?8:24,b=r[i],z=r[i-2],t=Math.atan2(b[1]-z[1],b[0]-z[0]);cx.fillStyle="#4d6040";cx.beginPath();cx.arc(a[0],a[1],3.5,0,7);cx.fill();path(cx,[[b[0]-7*Math.cos(t-.6),b[1]-7*Math.sin(t-.6)],b,[b[0]-7*Math.cos(t+.6),b[1]-7*Math.sin(t+.6)]],1.5,"#4d6040")}
+if(part)path(cx,r.slice(0,part),3,"#4d6040")}
+strokes.forEach(s=>mine(cx,s));if(live)mine(cx,live)}
+const at=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height,e.pointerType=="pen"?e.pressure:.5]};
+cv.onpointerdown=e=>{if(live||done||(kind=="Read"&&mode=="Practice")||e.button>0)return;cv.setPointerCapture(e.pointerId);live=[at(e)];live.id=e.pointerId;draw()};
+cv.onpointermove=e=>{if(live&&e.pointerId==live.id){live.push(at(e));draw()}};
+cv.onpointerup=cv.onpointercancel=e=>{if(live&&e.pointerId==live.id){strokes.push(live);redo=[];live=null;draw()}};
+const len=p=>p.reduce((s,q,i)=>i?s+Math.hypot(q[0]-p[i-1][0],q[1]-p[i-1][1]):0,0);
+function resample(p,n=32){const L=len(p)||1,o=[];let i=1,acc=0;for(let j=0;j<n;j++){const t=L*j/(n-1);let seg;while(i<p.length&&acc+(seg=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]))<t){acc+=seg;i++}if(i>=p.length){o.push(p[p.length-1].slice(0,2));continue}const f=seg?(t-acc)/seg:0;o.push([0,1].map(k=>p[i-1][k]+(p[i][k]-p[i-1][k])*f))}return o}
+function norm(p){const c=[0,1].map(k=>p.reduce((s,q)=>s+q[k],0)/p.length),m=Math.max(...[0,1].map(k=>Math.max(...p.map(q=>q[k]))-Math.min(...p.map(q=>q[k]))))||1;return p.map(q=>[(q[0]-c[0])/m,(q[1]-c[1])/m])}
+function dtw(a,b){let prev=[0,...b.map(()=>Infinity)];for(const p of a){const row=[Infinity];b.forEach((q,j)=>row.push(Math.hypot(p[0]-q[0],p[1]-q[1])+Math.min(prev[j],prev[j+1],row[j])));prev=row}return prev[b.length]/a.length}
+const area=p=>p.reduce((s,q,i)=>{const n=p[(i+1)%p.length];return s+q[0]*n[1]-n[0]*q[1]},0);
+function compare(s,k){const ref=S[k].p,a=resample(s),b=resample(ref),size=len(s)/len(ref);let dist,rev=false;
+if(S[k].circle){const n=norm(a),r=n.map(q=>Math.hypot(...q)),av=r.reduce((x,y)=>x+y)/r.length;dist=r.reduce((x,y)=>x+Math.abs(y-av),0)/r.length+Math.hypot(a[0][0]-a[31][0],a[0][1]-a[31][1])/(len(s)||1)*.6;rev=k=="a"&&area(a)>0}
+else{dist=dtw(norm(a),norm(b));rev=dtw(norm([...a].reverse()),norm(b))<dist*.6}
+const score=Math.max(0,Math.round(100-dist*300-Math.abs(Math.log(size||.01))*70-(rev?35:0)));return{score,size,rev,dist}}
+function grade(){const s=strokes.reduce((x,y)=>len(y)>len(x)?y:x),r=compare(s,cur),extra=strokes.length-1;r.score=Math.max(0,r.score-extra*15);
+const best=keys.map(k=>[k,compare(s,k).score]).sort((a,b)=>b[1]-a[1])[0],n=[];
+if(extra)n.push(`Expected one stroke, found ${strokes.length}.`);if(r.rev)n.push("Direction looks reversed. Start at the green dot.");else n.push("Direction looks right.");
+if(r.size<.75)n.push("Make it longer.");else if(r.size>1.33)n.push("Make it shorter.");else n.push("Length is close.");
+if(r.dist>.1)n.push(S[cur].circle?"Round and close the circle.":"The curve or angle differs from the reference.");
+if(best[0]!=cur&&best[1]>r.score+8)n.push(best[1]>60?`Geometrically closer to ${best[0].toUpperCase()}.`:"I can't confidently identify this outline.");
+if(mode=="Trace"){const q=placed(cur),d=Math.hypot(s[0][0]-q[0][0],s[0][1]-q[0][1]);if(!S[cur].circle&&d>22){n.push("Start nearer the green dot.");r.score=Math.max(0,r.score-10)}}
+r.notes=n;return r}
+function record(ok){const x=P.stat[cur]||={n:0,ok:0,box:0};x.n++;x.ok+=ok;x.box=ok?Math.min(5,x.box+1):0;x.last=Date.now();x.due=Date.now()+[0,1,2,4,8,16][x.box]*864e5;save()}
+const acc=k=>P.stat[k]?P.stat[k].ok/P.stat[k].n:0;
+function pick(){const pool=mode=="Review"?keys.filter(k=>P.stat[k]&&(acc(k)<.8||P.stat[k].due<Date.now())):keys.filter(k=>k!=cur);return pool.length?pool[Math.random()*pool.length|0]:null}
+function speak(){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(S[cur].word))}
+const btn=(t,a,on)=>`<button data-a="${a}" aria-pressed="${!!on}">${t}</button>`;
+function ui(){$("#nav").innerHTML=["Learn","Practice","Trace","Repeat","Review"].map(m=>btn(m,"mode:"+m,m==mode)).join("");
+const n=Object.values(P.stat).reduce((s,x)=>s+x.n,0),ok=Object.values(P.stat).reduce((s,x)=>s+x.ok,0);$("#sum").textContent=`${Object.keys(P.stat).length} of ${keys.length} symbols practiced. ${n?Math.round(ok/n*100)+"% accuracy over "+n+" attempts.":"Start with Learn, then Trace."}`;
+const s=S[cur],U=cur.toUpperCase(),read=mode=="Practice"&&kind=="Read";let t=`${U}: ${s.say}`,o="";
+if(mode=="Learn"){o=btn("Previous","prev")+btn("Next symbol","next")+`<span>${s.tip} Brief form: <b>${[s.word,...s.also||[]].join(", ")}</b></span>`}
+if(mode=="Practice"){o=btn("Write it","kind:Write",!read)+btn("Read it","kind:Read",read);if(read){t="Which word or sound is this?";o+=`<input id="ans" placeholder="Type your answer" autocomplete="off">`}else{t=hide?"Listen, then write":`Write “${s.word}”`;o+=btn("Hear it","say")+btn("Dictation","hide",hide)}}
+if(mode=="Repeat"){t=`${U}: attempt ${Math.min(rep+1,total)} of ${total}`;o=`<label>Repetitions <select id="total">${[3,5,10,15].map(v=>`<option ${v==total?"selected":""}>${v}</option>`).join("")}</select></label>`}
+if(mode=="Learn"||mode=="Trace"||mode=="Repeat")o+=`<label>Symbol <select id="sym">${keys.map(k=>`<option value="${k}" ${k==cur?"selected":""}>${k.toUpperCase()} (${S[k].word})</option>`).join("")}</select></label>`;
+$("#prompt").textContent=t;$("#opts").innerHTML=o;$('[data-a=ref]').hidden=$('[data-a=demo]').hidden=read;
+if($("#sym"))$("#sym").onchange=e=>go(e.target.value);if($("#total"))$("#total").onchange=e=>{total=+e.target.value;go(cur)};if($("#ans"))$("#ans").onkeydown=e=>{if(e.key=="Enter")act("submit")};draw()}
+function go(k){cancelAnimationFrame(anim);cur=k;strokes=[];redo=[];done=false;show=mode=="Learn"||mode=="Trace";rep=0;$("#thumbs").innerHTML=$("#fb").innerHTML="";if(mode=="Learn"){P.lesson=keys.indexOf(k);save()}ui()}
+function act(a){const [n,v]=a.split(":");
+if(n=="mode"){mode=v;kind="Write";const k=v=="Review"?pick():cur;go(k||cur);if(v=="Review"&&!k)$("#fb").textContent="Nothing is due. Practice a few symbols first.";return}
+if(n=="kind"){kind=v;return go(pick())}
+if(n=="undo"&&strokes.length&&!done)redo.push(strokes.pop());if(n=="redo"&&redo.length&&!done)strokes.push(redo.pop());
+if(n=="clear"){strokes=[];redo=[];done=false;$("#fb").textContent=""}
+if(n=="ref")show=!show;if(n=="say")speak();if(n=="hide"){hide=!hide;ui();if(hide)speak();return}
+if(n=="demo"){cancelAnimationFrame(anim);show=true;let i=0;const f=()=>{draw(++i);if(i<48)anim=requestAnimationFrame(f)};return f()}
+if(n=="next"){const i=keys.indexOf(cur);return go(mode=="Learn"?keys[(i+1)%keys.length]:pick()||cur)}
+if(n=="prev")return go(keys[(keys.indexOf(cur)+keys.length-1)%keys.length]);
+if(n=="submit"){const s=S[cur];if(done)return;
+if(mode=="Practice"&&kind=="Read"){const v=$("#ans").value.trim().toLowerCase();if(!v)return;const ok=[cur,s.word,...s.also||[]].some(x=>x.toLowerCase()==v);record(ok);done=true;$("#fb").textContent=`${ok?"Correct.":"Not this one."} It is ${cur.toUpperCase()} (${[s.word,...s.also||[]].join(", ")}).`;return}
+if(!strokes.length){$("#fb").textContent="Write on the lines first, then check.";return}
+const r=grade(),g=r.score>=75?"Good":r.score>=55?"Almost":"Try again";record(r.score>=75);
+$("#fb").innerHTML=`<p style="color:${r.score>=75?"var(--acc)":"var(--bad)"}"><b>${g}</b>, ${r.score}% similar</p><p>${r.notes.join(" ")}</p>`;
+if(mode=="Repeat"){const c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");strokes.forEach(q=>mine(x,q));c.title=r.score+"%";const f=document.createElement("div");f.append(c,document.createElement("br"),r.score+"%");$("#thumbs").append(f);rep++;strokes=[];redo=[];show=false;if(rep>=total){done=true;rep=total}$("#prompt").textContent=done?"Set complete":`${cur.toUpperCase()}: attempt ${rep+1} of ${total}`}else{done=true;show=true}}
+if(n=="export"){const l=document.createElement("a");l.href=URL.createObjectURL(new Blob([JSON.stringify(P)],{type:"application/json"}));l.download="gregg-progress.json";l.click()}
+if(n=="reset"){const b=$('[data-a=reset]');if(Date.now()-confirmReset>4000){confirmReset=Date.now();b.textContent="Tap again to erase";setTimeout(()=>b.textContent="Reset progress",4000)}else{P.stat={};P.lesson=0;save();b.textContent="Reset progress";go("k")}return}
+draw()}
+document.onclick=e=>{const b=e.target.closest("[data-a]");if(b)act(b.dataset.a)};
+$("#pen").value=P.pen;$("#ink").value=P.ink;$("#guides").checked=P.guides;
+["pen","ink","guides"].forEach(i=>$("#"+i).oninput=e=>{P[i]=i=="guides"?e.target.checked:i=="pen"?+e.target.value:e.target.value;save();draw()});
+$("#imp").onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(typeof d.stat!="object"||!Object.values(d.stat).every(x=>x&&[x.n,x.ok,x.box,x.due].every(Number.isFinite)))throw 0;P.stat=d.stat;save();ui()}catch{$("#fb").textContent="That file isn't a Gregg Studio progress export."}e.target.value=""};
+addEventListener("resize",()=>draw());ui();
+</script></body></html>
