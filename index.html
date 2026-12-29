@@ -19,21 +19,21 @@ canvas#c{width:100%;aspect-ratio:3/2;background:var(--paper);border:1px solid va
 <div class="row"><button data-a="export">Export progress</button><label class="btn">Import progress<input id="imp" type="file" accept=".json" hidden></label><button data-a="reset">Reset progress</button></div>
 <p><small>Lesson facts follow <a href="https://greggshorthand.github.io/anunit01.html">Anniversary Manual, Unit 1</a> (J. R. Gregg, 1929). The outlines here are independent geometric drawings from that description, not traced from the plates, so check their shapes against the plates. Scores measure shape similarity only; they do not verify your shorthand.</small></p></details>
 </main><script>
-const $=s=>document.querySelector(s), W=360,H=240,BASE=160;
+const $=s=>document.querySelector(s), W=360,H=240,BASE=160,START=110,MARK=20;
 // Units: ruled lines are 100 apart. Strokes start at 0,0.
 const bez=(a,b,c,d)=>Array.from({length:48},(_,i)=>{const t=i/47,u=1-t;return[0,1].map(k=>u*u*u*a[k]+3*u*u*t*b[k]+3*u*t*t*c[k]+t*t*t*d[k])});
 const over=(w,h)=>bez([0,0],[.35*w,-h],[1.02*w,-1.15*h],[w,0]), under=(w,h)=>bez([0,0],[-.02*w,1.15*h],[.65*w,h],[w,0]);
 const line=(x,y)=>bez([0,0],[x/3,y/3],[2*x/3,2*y/3],[x,y]);
 const circle=r=>Array.from({length:48},(_,i)=>{const a=-i/47*2*Math.PI;return[r*Math.cos(a)-r,r*Math.sin(a)]});
 const S={
-k:{p:over(55,18),say:"K, as in cake",word:"can",tip:"Arch, left to right. Deeper toward the end."},
-g:{p:over(105,32),say:"hard G, as in game",word:"go",tip:"Same shape as K, about twice as long."},
-r:{p:under(55,18),say:"R",word:"are",also:["our","hour"],tip:"Saucer, left to right. Deeper at the beginning."},
-l:{p:under(105,32),say:"L",word:"will",also:["well"],tip:"Same shape as R, about twice as long."},
-n:{p:line(35,0),say:"N",word:"not",also:["in"],tip:"Short straight line, left to right."},
-m:{p:line(85,0),say:"M",word:"am",also:["more"],tip:"Long straight line, left to right."},
-t:{p:line(30,-30),say:"T",word:"it",also:["at"],tip:"Short stroke, struck upward."},
-d:{p:line(66,-66),say:"D",word:"would",tip:"Long upward stroke, about two thirds of the line height."},
+k:{p:over(60,19),say:"K, as in cake",word:"can",tip:"Arch, left to right. Deeper toward the end. 3 marks long."},
+g:{p:over(100,31),say:"hard G, as in game",word:"go",tip:"Same shape as K, about twice as long: 5 marks."},
+r:{p:under(60,19),say:"R",word:"are",also:["our","hour"],tip:"Saucer, left to right. Deeper at the beginning. 3 marks long."},
+l:{p:under(100,31),say:"L",word:"will",also:["well"],tip:"Same shape as R, about twice as long: 5 marks."},
+n:{p:line(40,0),say:"N",word:"not",also:["in"],tip:"Short straight line, left to right. 2 marks."},
+m:{p:line(80,0),say:"M",word:"am",also:["more"],tip:"Long straight line, left to right. 4 marks."},
+t:{p:line(30,-30),say:"T",word:"it",also:["at"],tip:"Short stroke, struck upward. 1½ marks across."},
+d:{p:line(66,-66),say:"D",word:"would",tip:"Long upward stroke, about two thirds of the line height, just over 3 marks across."},
 a:{p:circle(20),say:"A vowels",word:"I",circle:1,tip:"Large circle, counterclockwise. Alone it means I."},
 e:{p:circle(8),say:"E vowels (and short i)",word:"he",circle:1,tip:"Small circle. Alone it means he."}};
 const keys=Object.keys(S);
@@ -43,12 +43,12 @@ const save=()=>{try{localStorage.gregg=JSON.stringify(P)}catch{}};
 let mode="Learn",kind="Write",cur=keys[P.lesson]||"k",strokes=[],redo=[],live=null,show=true,done=false,rep=0,total=5,anim=0,hide=false,confirmReset=0;
 const cv=$("#c"),cx=cv.getContext("2d");
 // centre a reference on the writing area
-function placed(k){const p=S[k].p,xs=p.map(q=>q[0]),ys=p.map(q=>q[1]),dx=W/2-(Math.min(...xs)+Math.max(...xs))/2,dy=BASE-Math.max(...ys);return p.map(q=>[q[0]+dx,q[1]+dy])}
+function placed(k){const p=S[k].p,xs=p.map(q=>q[0]),ys=p.map(q=>q[1]),dx=START-Math.min(...xs),dy=BASE-Math.max(...ys);return p.map(q=>[q[0]+dx,q[1]+dy])}
 function path(c,pts,w,col,dash=[]){c.strokeStyle=col;c.lineWidth=w;c.lineCap=c.lineJoin="round";c.setLineDash(dash);c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));if(pts.length==1)c.lineTo(pts[0][0]+.1,pts[0][1]);c.stroke();c.setLineDash([])}
 function mine(c,s){if(s.length<2)return path(c,s,P.pen,P.ink);for(let i=1;i<s.length;i++)path(c,[s[i-1],s[i]],P.pen*(.5+(s[i][2]||.5)),P.ink)}
 function guideStyle(){if(mode=="Trace")return show?["#b9b7ad",[5,5]]:null;if(mode=="Repeat"){const f=[["#8d8f84",[]],["#c6c4ba",[]],["#c6c4ba",[4,6]],null][Math.min(3,Math.floor(rep*4/total))];return show?["#8d8f84",[]]:f}return show?["#9da592",[5,4]]:null}
 function draw(part){const d=devicePixelRatio||1,w=cv.clientWidth*d,h=w*H/W;if(cv.width!=Math.round(w)){cv.width=w;cv.height=h}cx.setTransform(cv.width/W,0,0,cv.width/W,0,0);cx.clearRect(0,0,W,H);
-if(P.guides){path(cx,[[0,BASE-100],[W,BASE-100]],.6,"#e3e0d5");path(cx,[[0,BASE],[W,BASE]],1,"#c9c6b8")}
+if(P.guides){path(cx,[[0,BASE-100],[W,BASE-100]],.6,"#e3e0d5");path(cx,[[0,BASE],[W,BASE]],1,"#c9c6b8");path(cx,[[START,BASE-100],[START,BASE+24]],1,"#b7bfa9");for(let x=START+MARK;x<=START+6*MARK;x+=MARK)path(cx,[[x,BASE+3],[x,BASE+9]],1,"#b7bfa9")}
 const g=kind=="Read"&&mode=="Practice"?["#2d2e2b",[]]:guideStyle();
 if(g){const r=placed(cur);path(cx,r,2,g[0],g[1]);if(!(mode=="Practice"&&kind=="Read")){const a=r[0],i=S[cur].circle?8:24,b=r[i],z=r[i-2],t=Math.atan2(b[1]-z[1],b[0]-z[0]);cx.fillStyle="#4d6040";cx.beginPath();cx.arc(a[0],a[1],3.5,0,7);cx.fill();path(cx,[[b[0]-7*Math.cos(t-.6),b[1]-7*Math.sin(t-.6)],b,[b[0]-7*Math.cos(t+.6),b[1]-7*Math.sin(t+.6)]],1.5,"#4d6040")}
 if(part)path(cx,r.slice(0,part),3,"#4d6040")}
