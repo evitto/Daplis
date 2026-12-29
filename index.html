@@ -32,7 +32,7 @@ canvas#c{width:100%;aspect-ratio:3/2;background:var(--paper);border:1px solid va
 input{accent-color:var(--acc)}h1{margin-right:auto}.icon{display:grid;place-items:center;padding:7px;color:var(--mute)}
 dialog{width:min(420px,calc(100% - 32px));max-height:calc(100% - 32px);border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);padding:16px 20px;text-align:left}
 #lib{width:min(560px,calc(100% - 32px))}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
-.card{border-color:var(--line);padding:8px;text-align:center}.card canvas,#big{width:100%;aspect-ratio:3/2;display:block}.card small{display:block}
+.card{border-color:var(--line);padding:8px;text-align:center}.card canvas,#big{width:100%;aspect-ratio:3/2;display:block}.card small{display:block}.card[hidden]{display:none}
 #big{border:1px solid var(--line);border-radius:8px;max-width:360px;margin:8px auto}#libb [aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
 dialog::backdrop{background:#26272466}dialog .row{justify-content:flex-start;gap:12px;margin:12px 0}
 .top{display:flex;justify-content:space-between;align-items:center}h2{font:600 18px Georgia,serif;margin:0}
@@ -62,11 +62,21 @@ r:{p:under(60,19),say:"R",word:"are",also:["our","hour"],tip:"Saucer, left to ri
 l:{p:under(100,31),say:"L",word:"will",also:["well"],tip:"Same shape as R, about twice as long: 5 marks."},
 n:{p:line(40,0),say:"N",word:"not",also:["in"],tip:"Short straight line, left to right. 2 marks."},
 m:{p:line(80,0),say:"M",word:"am",also:["more"],tip:"Long straight line, left to right. 4 marks."},
-t:{p:line(30,-30),say:"T",word:"it",also:["at"],tip:"Short stroke, struck upward. 1½ marks across."},
-d:{p:line(66,-66),say:"D",word:"would",tip:"Long upward stroke, about two thirds of the line height, just over 3 marks across."},
+t:{p:line(36,-22),say:"T",word:"it",also:["at"],tip:"Short stroke, struck upward. 1½ marks across."},
+d:{p:line(80,-49),say:"D",word:"would",tip:"Long upward stroke, about two thirds of the line height, just over 3 marks across."},
 a:{p:circle(20),say:"A vowels",word:"I",circle:1,tip:"Large circle, counterclockwise. Alone it means I."},
 e:{p:circle(8),say:"E vowels (and short i)",word:"he",circle:1,tip:"Small circle. Alone it means he."}};
-const keys=Object.keys(S);
+const symbols=Object.keys(S);
+// Unit 1 words from the manual: optional H dot, circle, consonant, circle.
+"eke:ek egg:eg ache:ak key:ke gay:ga aim:am ate:at add:ad eat:et hid:hed ear:er ill:el air:ar ail:al ray:ra tea:te day:da may:ma me:me eddy:ede array:ara airy:are alley:ale hack:hak hag:hag ham:ham heat:het head:hed heed:hed hate:hat".split(" ").forEach(e=>{
+const[word,code]=e.split(":"),[,h,a,c,b]=code.match(/^(h?)([ae]?)([kgrlnmtd])([ae]?)$/),base=S[c].p,side="rl".includes(c)?-1:1;
+// A loop touching the stroke at point J, on the inside of curves and under straight strokes.
+const loop=(v,J,q,z)=>{const d=Math.hypot(z[0]-q[0],z[1]-q[1]),ux=(z[0]-q[0])/d,uy=(z[1]-q[1])/d,[w,t]=v=="a"?[14,9]:[6,4.5];return Array.from({length:32},(_,i)=>{const g=i/31*2*Math.PI,x=w*Math.sin(g),y=side*t*(1-Math.cos(g));return[J[0]+ux*x-uy*y,J[1]+uy*x+ux*y]})};
+const p=[...a?loop(a,base[0],base[0],base[2]):[],...base,...b?loop(b,base[47],base[45],base[47]):[]];
+const parts=[h&&"H dot",a&&a.toUpperCase()+" circle",c.toUpperCase(),b&&b.toUpperCase()+" circle"].filter(Boolean).join(" + ");
+S["w:"+word]={p,word,code,n:word,dot:!!h,say:parts,tip:`Write ${parts}${h?". Add the dot above the start last":" in one motion"}.`}});
+const keys=Object.keys(S),label=k=>S[k].n||k.toUpperCase(),words=keys.slice(symbols.length);
+const dotAt=r=>[r[0][0],Math.min(...r.slice(0,32).map(q=>q[1]))-9];
 let P={stat:{},lesson:0,pen:2.5,secs:3,ink:"#2d2e2b",guides:true};
 try{Object.assign(P,JSON.parse(localStorage.gregg||"{}"))}catch{}
 const save=()=>{try{localStorage.gregg=JSON.stringify(P)}catch{}};
@@ -80,7 +90,7 @@ function guideStyle(){if(mode=="Trace")return show?["#b9b7ad",[5,5]]:null;if(mod
 function draw(part){const d=devicePixelRatio||1,w=cv.clientWidth*d,h=w*H/W;if(cv.width!=Math.round(w)){cv.width=w;cv.height=h}cx.setTransform(cv.width/W,0,0,cv.width/W,0,0);cx.clearRect(0,0,W,H);
 if(P.guides){path(cx,[[0,BASE-100],[W,BASE-100]],.6,"#e3e0d5");path(cx,[[0,BASE],[W,BASE]],1,"#c9c6b8");path(cx,[[START,BASE-100],[START,BASE+24]],1,"#b7bfa9");for(let x=START+MARK;x<=START+6*MARK;x+=MARK)path(cx,[[x,BASE+3],[x,BASE+9]],1,"#b7bfa9")}
 const g=kind=="Read"&&mode=="Practice"?["#2d2e2b",[]]:guideStyle();
-if(g){const r=placed(cur);path(cx,r,2,g[0],g[1]);if(!(mode=="Practice"&&kind=="Read")){const a=r[0],i=S[cur].circle?8:24,b=r[i],z=r[i-2],t=Math.atan2(b[1]-z[1],b[0]-z[0]);cx.fillStyle="#4d6040";cx.beginPath();cx.arc(a[0],a[1],3.5,0,7);cx.fill();path(cx,[[b[0]-7*Math.cos(t-.6),b[1]-7*Math.sin(t-.6)],b,[b[0]-7*Math.cos(t+.6),b[1]-7*Math.sin(t+.6)]],1.5,"#4d6040")}
+if(g){const r=placed(cur);path(cx,r,2,g[0],g[1]);if(S[cur].dot)path(cx,[dotAt(r)],4,g[0]);if(!(mode=="Practice"&&kind=="Read")){const a=r[0],i=S[cur].circle?8:S[cur].code?r.length>>1:24,b=r[i],z=r[i-2],t=Math.atan2(b[1]-z[1],b[0]-z[0]);cx.fillStyle="#4d6040";cx.beginPath();cx.arc(a[0],a[1],3.5,0,7);cx.fill();path(cx,[[b[0]-7*Math.cos(t-.6),b[1]-7*Math.sin(t-.6)],b,[b[0]-7*Math.cos(t+.6),b[1]-7*Math.sin(t+.6)]],1.5,"#4d6040")}
 if(part)path(cx,r.slice(0,part),3,"#4d6040")}
 strokes.forEach(s=>mine(cx,s));if(live)mine(cx,live)}
 const at=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height,e.pointerType=="pen"?e.pressure:.5]};
@@ -92,16 +102,16 @@ function resample(p,n=32){const L=len(p)||1,o=[];let i=1,acc=0;for(let j=0;j<n;j
 function norm(p){const c=[0,1].map(k=>p.reduce((s,q)=>s+q[k],0)/p.length),m=Math.max(...[0,1].map(k=>Math.max(...p.map(q=>q[k]))-Math.min(...p.map(q=>q[k]))))||1;return p.map(q=>[(q[0]-c[0])/m,(q[1]-c[1])/m])}
 function dtw(a,b){let prev=[0,...b.map(()=>Infinity)];for(const p of a){const row=[Infinity];b.forEach((q,j)=>row.push(Math.hypot(p[0]-q[0],p[1]-q[1])+Math.min(prev[j],prev[j+1],row[j])));prev=row}return prev[b.length]/a.length}
 const area=p=>p.reduce((s,q,i)=>{const n=p[(i+1)%p.length];return s+q[0]*n[1]-n[0]*q[1]},0);
-function compare(s,k){const ref=S[k].p,a=resample(s),b=resample(ref),size=len(s)/len(ref);let dist,rev=false;
+function compare(s,k){const ref=S[k].p,m=S[k].code?64:32,a=resample(s,m),b=resample(ref,m),size=len(s)/len(ref);let dist,rev=false;
 if(S[k].circle){const n=norm(a),r=n.map(q=>Math.hypot(...q)),av=r.reduce((x,y)=>x+y)/r.length;dist=r.reduce((x,y)=>x+Math.abs(y-av),0)/r.length+Math.hypot(a[0][0]-a[31][0],a[0][1]-a[31][1])/(len(s)||1)*.6;rev=k=="a"&&area(a)>0}
 else{dist=dtw(norm(a),norm(b));rev=dtw(norm([...a].reverse()),norm(b))<dist*.6}
 const score=Math.max(0,Math.round(100-dist*300-Math.abs(Math.log(size||.01))*70-(rev?35:0)));return{score,size,rev,dist}}
-function grade(){const s=strokes.reduce((x,y)=>len(y)>len(x)?y:x),r=compare(s,cur),extra=strokes.length-1;r.score=Math.max(0,r.score-extra*15);
+function grade(){const s=strokes.reduce((x,y)=>len(y)>len(x)?y:x),r=compare(s,cur),extra=strokes.length-1-(S[cur].dot?1:0);r.score=Math.max(0,r.score-Math.max(0,extra)*15);
 const best=keys.map(k=>[k,compare(s,k).score]).sort((a,b)=>b[1]-a[1])[0],n=[];
-if(extra)n.push(`Expected one stroke, found ${strokes.length}.`);if(r.rev)n.push("Direction looks reversed. Start at the green dot.");else n.push("Direction looks right.");
+if(extra>0)n.push(`Too many strokes: found ${strokes.length}.`);if(extra<0){r.score=Math.max(0,r.score-15);n.push("Add the H dot.")}if(r.rev)n.push("Direction looks reversed. Start at the green dot.");else n.push("Direction looks right.");
 if(r.size<.75)n.push("Make it longer.");else if(r.size>1.33)n.push("Make it shorter.");else n.push("Length is close.");
 if(r.dist>.1)n.push(S[cur].circle?"Round and close the circle.":"The curve or angle differs from the reference.");
-if(best[0]!=cur&&best[1]>r.score+8)n.push(best[1]>60?`Geometrically closer to ${best[0].toUpperCase()}.`:"I can't confidently identify this outline.");
+if(best[0]!=cur&&best[1]>r.score+8)n.push(best[1]>60?`Geometrically closer to ${label(best[0])}.`:"I can't confidently identify this outline.");
 if(mode=="Trace"){const q=placed(cur),d=Math.hypot(s[0][0]-q[0][0],s[0][1]-q[0][1]);if(!S[cur].circle&&d>22){n.push("Start nearer the green dot.");r.score=Math.max(0,r.score-10)}}
 r.notes=n;return r}
 function record(ok){const x=P.stat[cur]||={n:0,ok:0,box:0};x.n++;x.ok+=ok;x.box=ok?Math.min(5,x.box+1):0;x.last=Date.now();x.due=Date.now()+[0,1,2,4,8,16][x.box]*864e5;save()}
@@ -114,12 +124,12 @@ function later(f){stop();waiting=true;const c=$("#count");c.hidden=false;let n=+
 c.innerHTML='<svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.9"/></svg><span></span>';c.querySelector("span").textContent=n;c.querySelector("circle").style.animationDuration=n+"s";
 const tick=()=>{if(--n){c.querySelector("span").textContent=n;timer=setTimeout(tick,1000)}else{stop();f()}};timer=setTimeout(tick,1000)}
 function ui(){$("[data-a=auto]").setAttribute("aria-pressed",!!P.auto);$("#nav").innerHTML=["Learn","Practice","Trace","Repeat","Review"].map(m=>btn(m,"mode:"+m,m==mode)).join("");
-const n=Object.values(P.stat).reduce((s,x)=>s+x.n,0),ok=Object.values(P.stat).reduce((s,x)=>s+x.ok,0);$("#sum").textContent=`${Object.keys(P.stat).length} of ${keys.length} symbols practiced. ${n?Math.round(ok/n*100)+"% accuracy over "+n+" attempts.":"Start with Learn, then Trace."}`;
-const s=S[cur],U=cur.toUpperCase(),read=mode=="Practice"&&kind=="Read";let t=`${U}: ${s.say}`,o="";
-if(mode=="Learn"){o=btn("Previous","prev")+btn("Next symbol","next")+`<span>${s.tip} Brief form: <b>${[s.word,...s.also||[]].join(", ")}</b></span>`}
+const n=Object.values(P.stat).reduce((s,x)=>s+x.n,0),ok=Object.values(P.stat).reduce((s,x)=>s+x.ok,0);$("#sum").textContent=`${Object.keys(P.stat).length} of ${keys.length} items practiced. ${n?Math.round(ok/n*100)+"% accuracy over "+n+" attempts.":"Start with Learn, then Trace."}`;
+const s=S[cur],U=label(cur),read=mode=="Practice"&&kind=="Read";let t=`${U}: ${s.say}`,o="";
+if(mode=="Learn"){o=btn("Previous","prev")+btn("Next","next")+`<span>${s.tip}${s.code?"":` Brief form: <b>${[s.word,...s.also||[]].join(", ")}</b>`}</span>`}
 if(mode=="Practice"){o=btn("Write it","kind:Write",!read)+btn("Read it","kind:Read",read);if(read){t="Which word or sound is this?";o+=`<input id="ans" placeholder="Type your answer" autocomplete="off">`}else{t=hide?"Listen, then write":`Write “${s.word}”`;o+=btn("Hear it","say")+btn("Dictation","hide",hide)}}
 if(mode=="Repeat"){t=`${U}: attempt ${Math.min(rep+1,total)} of ${total}`;o=`<label>Repetitions <select id="total">${[3,5,10,15].map(v=>`<option ${v==total?"selected":""}>${v}</option>`).join("")}</select></label>`}
-if(mode=="Learn"||mode=="Trace"||mode=="Repeat")o+=`<label>Symbol <select id="sym">${keys.map(k=>`<option value="${k}" ${k==cur?"selected":""}>${k.toUpperCase()} (${S[k].word})</option>`).join("")}</select></label>`;
+if(mode=="Learn"||mode=="Trace"||mode=="Repeat")o+=`<label>Item <select id="sym">${keys.map(k=>`<option value="${k}" ${k==cur?"selected":""}>${S[k].code?S[k].word:label(k)+" ("+S[k].word+")"}</option>`).join("")}</select></label>`;
 $("#prompt").textContent=t;$("#opts").innerHTML=o;$("#thumbs").hidden=mode!="Repeat";$("main").classList.toggle("rep",mode=="Repeat");$('[data-a=ref]').hidden=$('[data-a=demo]').hidden=read;
 if($("#sym"))$("#sym").onchange=e=>go(e.target.value);if($("#total"))$("#total").onchange=e=>{total=+e.target.value;go(cur)};if($("#ans"))$("#ans").onkeydown=e=>{if(e.key=="Enter")act("submit")};draw()}
 function go(k){stop();live=null;cancelAnimationFrame(anim);cur=k;strokes=[];redo=[];done=false;show=mode=="Learn"||mode=="Trace";rep=0;$("#thumbs").innerHTML=$("#fb").innerHTML="";if(mode=="Learn"){P.lesson=keys.indexOf(k);save()}ui()}
@@ -131,15 +141,15 @@ if(n=="kind"){kind=v;return go(pick())}
 if(n=="undo"&&strokes.length&&!done)redo.push(strokes.pop());if(n=="redo"&&redo.length&&!done)strokes.push(redo.pop());
 if(n=="clear"){strokes=[];redo=[];done=false;$("#fb").textContent=""}
 if(n=="ref")show=!show;if(n=="say")speak();if(n=="hide"){hide=!hide;ui();if(hide)speak();return}
-if(n=="demo"){cancelAnimationFrame(anim);show=true;let i=0;const f=()=>{draw(++i);if(i<48)anim=requestAnimationFrame(f)};return f()}
+if(n=="demo"){cancelAnimationFrame(anim);show=true;let i=0;const f=()=>{draw(++i);if(i<S[cur].p.length)anim=requestAnimationFrame(f)};return f()}
 if(n=="next"){const i=keys.indexOf(cur);return go(mode=="Learn"?keys[(i+1)%keys.length]:pick()||cur)}
 if(n=="prev")return go(keys[(keys.indexOf(cur)+keys.length-1)%keys.length]);
 if(n=="submit"){const s=S[cur];if(done)return;
-if(mode=="Practice"&&kind=="Read"){const v=$("#ans").value.trim().toLowerCase();if(!v)return;const ok=[cur,s.word,...s.also||[]].some(x=>x.toLowerCase()==v);record(ok);done=true;$("#fb").textContent=`${ok?"Correct.":"Not this one."} It is ${cur.toUpperCase()} (${[s.word,...s.also||[]].join(", ")}).`;return}
+if(mode=="Practice"&&kind=="Read"){const v=$("#ans").value.trim().toLowerCase();if(!v)return;const ok=[cur,s.word,...s.also||[],...s.code?words.filter(k=>S[k].code==s.code).map(k=>S[k].word):[]].some(x=>x.toLowerCase()==v);record(ok);done=true;$("#fb").textContent=`${ok?"Correct.":"Not this one."} It is ${label(cur)} (${[s.word,...s.also||[]].join(", ")}).`;return}
 if(!strokes.length){$("#fb").textContent="Write on the lines first, then check.";return}
 const r=grade(),g=r.score>=75?"Good":r.score>=55?"Almost":"Try again";record(r.score>=75);
 $("#fb").innerHTML=`<p style="color:${r.score>=75?"var(--acc)":"var(--bad)"}"><b>${g}</b>, ${r.score}% similar</p><p>${r.notes.join(" ")}</p>`;
-if(mode=="Repeat"){const c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");strokes.forEach(q=>mine(x,q));c.title=r.score+"%";const f=document.createElement("div");f.append(c,document.createElement("br"),r.score+"%");$("#thumbs").append(f);rep++;redo=[];if(P.auto){done=show=true;later(()=>{if(rep>=total)return act("next");strokes=[];done=show=false;$("#fb").textContent="";draw()})}else{strokes=[];show=false;if(rep>=total)done=true}$("#prompt").textContent=rep>=total?"Set complete":`${cur.toUpperCase()}: attempt ${rep+1} of ${total}`}else{done=true;show=true;if(P.auto)later(()=>act("next"))}}
+if(mode=="Repeat"){const c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");strokes.forEach(q=>mine(x,q));c.title=r.score+"%";const f=document.createElement("div");f.append(c,document.createElement("br"),r.score+"%");$("#thumbs").append(f);rep++;redo=[];if(P.auto){done=show=true;later(()=>{if(rep>=total)return act("next");strokes=[];done=show=false;$("#fb").textContent="";draw()})}else{strokes=[];show=false;if(rep>=total)done=true}$("#prompt").textContent=rep>=total?"Set complete":`${label(cur)}: attempt ${rep+1} of ${total}`}else{done=true;show=true;if(P.auto)later(()=>act("next"))}}
 if(n=="export"){const l=document.createElement("a");l.href=URL.createObjectURL(new Blob([JSON.stringify(P)],{type:"application/json"}));l.download="gregg-progress.json";l.click()}
 if(n=="reset"){const b=$('[data-a=reset]');if(Date.now()-confirmReset>4000){confirmReset=Date.now();b.textContent="Tap again to erase";setTimeout(()=>b.textContent="Reset progress",4000)}else{P.stat={};P.lesson=0;save();b.textContent="Reset progress";go("k")}return}
 draw()}
@@ -147,12 +157,12 @@ document.onclick=e=>{const b=e.target.closest("[data-a]");if(b)act(b.dataset.a)}
 $("#pen").value=P.pen;$("#ink").value=P.ink;$("#guides").checked=P.guides;$("#secs").value=P.secs;const dg=$("#set");$("#gear").onclick=()=>{$("#msg").textContent="";dg.showModal()};$("#close").onclick=()=>dg.close();dg.onclick=e=>{if(e.target==dg){const r=dg.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dg.close()}};$("#secs").onchange=e=>{P.secs=+e.target.value;save()};
 ["pen","ink","guides"].forEach(i=>$("#"+i).oninput=e=>{P[i]=i=="guides"?e.target.checked:i=="pen"?+e.target.value:e.target.value;save();draw()});
 $("#imp").onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(typeof d.stat!="object"||!Object.values(d.stat).every(x=>x&&[x.n,x.ok,x.box,x.due].every(Number.isFinite)))throw 0;P.stat=d.stat;save();ui()}catch{$("#msg").textContent="That file isn't a Gregg Studio progress export."}e.target.value=""};
-const dl=$("#lib"),groups={All:keys,Curves:["k","g","r","l"],Straight:["n","m","t","d"],Circles:["a","e"]};let filter="All",libAnim=0;
-function sketch(c,k,part=48){c.width=360;c.height=240;const x=c.getContext("2d"),p=S[k].p,xs=p.map(q=>q[0]),ys=p.map(q=>q[1]),ox=60-(Math.min(...xs)+Math.max(...xs))/2,oy=40-(Math.min(...ys)+Math.max(...ys))/2,r=p.map(q=>[q[0]+ox,q[1]+oy]);x.scale(3,3);path(x,r.slice(0,part),2.5,"#262724");x.fillStyle="#4d6040";x.beginPath();x.arc(r[0][0],r[0][1],3,0,7);x.fill()}
+const dl=$("#lib"),groups={All:keys,Symbols:symbols,Words:words,Curves:["k","g","r","l"],Straight:["n","m","t","d"],Circles:["a","e"]};let filter="All",query="",libAnim=0;
+function sketch(c,k,part=999){c.width=360;c.height=240;const x=c.getContext("2d"),p=S[k].p,xs=p.map(q=>q[0]),ys=p.map(q=>q[1]),z=Math.min(3,320/(Math.max(...xs)-Math.min(...xs)||1),180/(Math.max(...ys)-Math.min(...ys)||1)),ox=180/z-(Math.min(...xs)+Math.max(...xs))/2,oy=120/z-(Math.min(...ys)+Math.max(...ys))/2,r=p.map(q=>[q[0]+ox,q[1]+oy]);x.scale(z,z);path(x,r.slice(0,part),7.5/z,"#262724");if(S[k].dot&&part>=p.length)path(x,[dotAt(r)],12/z,"#262724");x.fillStyle="#4d6040";x.beginPath();x.arc(r[0][0],r[0][1],9/z,0,7);x.fill()}
 const score=k=>{const t=P.stat[k];return t?Math.round(acc(k)*100)+"% over "+t.n+(t.due<Date.now()?", due":""):"Not practiced"};
-function grid(){cancelAnimationFrame(libAnim);$("#libh").textContent="Library";$("#libb").innerHTML=`<div class="row">${Object.keys(groups).map(g=>`<button data-f="${g}" aria-pressed="${g==filter}">${g}</button>`).join("")}</div><div class="cards">${groups[filter].map(k=>`<button class="card" data-k="${k}"><canvas aria-hidden="true"></canvas><b>${k.toUpperCase()}</b> ${S[k].word}<small>${score(k)}</small></button>`).join("")}</div>`;dl.querySelectorAll(".card").forEach(b=>sketch(b.querySelector("canvas"),b.dataset.k))}
-function play(k){cancelAnimationFrame(libAnim);let i=0;const f=()=>{sketch($("#big"),k,++i);if(i<48)libAnim=requestAnimationFrame(f)};f()}
-function detail(k){const t=S[k];$("#libh").textContent=`${k.toUpperCase()}: ${t.say}`;$("#libb").innerHTML=`<canvas id="big" role="img" aria-label="Outline of ${k.toUpperCase()}"></canvas><p>${t.tip}</p><p>Brief form: <b>${[t.word,...t.also||[]].join(", ")}</b></p><p class="m">${score(k)}</p><div class="row"><button data-b>Back</button><button data-p="${k}">Play stroke</button><button data-m="Trace" data-s="${k}">Trace</button><button data-m="Repeat" data-s="${k}" class="go">Repeat</button></div>`;play(k)}
+function grid(){cancelAnimationFrame(libAnim);$("#libh").textContent="Library";$("#libb").innerHTML=`<div class="row">${Object.keys(groups).map(g=>`<button data-f="${g}" aria-pressed="${g==filter}">${g}</button>`).join("")}</div><input id="q" type="search" placeholder="Search" aria-label="Search library" value="${query}" style="width:100%;margin-bottom:8px;border-color:var(--line)"><div class="cards">${groups[filter].map(k=>`<button class="card" data-k="${k}"><canvas aria-hidden="true"></canvas><b>${label(k)}</b> ${S[k].code?"":S[k].word}<small>${score(k)}</small></button>`).join("")}</div>`;dl.querySelectorAll(".card").forEach(b=>sketch(b.querySelector("canvas"),b.dataset.k));const q=$("#q");q.oninput=()=>{query=q.value;const v=query.trim().toLowerCase();dl.querySelectorAll(".card").forEach(b=>{const t=S[b.dataset.k];b.hidden=![label(b.dataset.k),t.word,...t.also||[]].some(x=>x.toLowerCase().includes(v))})};q.oninput()}
+function play(k){cancelAnimationFrame(libAnim);let i=0;const f=()=>{sketch($("#big"),k,++i);if(i<S[k].p.length)libAnim=requestAnimationFrame(f)};f()}
+function detail(k){const t=S[k];$("#libh").textContent=`${label(k)}: ${t.say}`;$("#libb").innerHTML=`<canvas id="big" role="img" aria-label="Outline of ${label(k)}"></canvas><p>${t.tip}</p>${t.code?"":`<p>Brief form: <b>${[t.word,...t.also||[]].join(", ")}</b></p>`}<p class="m">${score(k)}</p><div class="row"><button data-b>Back</button><button data-p="${k}">Play stroke</button><button data-m="Trace" data-s="${k}">Trace</button><button data-m="Repeat" data-s="${k}" class="go">Repeat</button></div>`;play(k)}
 $("#book").onclick=()=>{grid();dl.showModal()};$("#libx").onclick=()=>dl.close();dl.onclose=()=>cancelAnimationFrame(libAnim);
 dl.onclick=e=>{const b=e.target.closest("button");if(!b){const r=dl.getBoundingClientRect();if(e.target==dl&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))dl.close();return}const d=b.dataset;
 if(d.f){filter=d.f;grid()}else if(d.k)detail(d.k);else if("b" in d)grid();else if(d.p)play(d.p);else if(d.m){dl.close();mode=d.m;kind="Write";go(d.s)}};
