@@ -21,6 +21,7 @@ main{--used:370px}main.rep{--used:450px}
 canvas#c{width:100%;aspect-ratio:3/2;background:var(--paper);border:1px solid var(--line);border-radius:12px;touch-action:none;display:block}
 #count{position:absolute;top:10px;right:10px;width:52px;height:52px;pointer-events:none;display:grid;place-items:center;font:600 22px Georgia,serif;color:var(--acc)}
 #count[hidden]{display:none}
+#need{position:absolute;top:8px;left:12px;font-size:13px;pointer-events:none}
 #count svg{position:absolute;inset:0;transform:rotate(-90deg)}
 #count circle{fill:var(--paper);stroke:var(--acc);stroke-width:3;stroke-dasharray:100;animation:drain 3s linear forwards}
 #count span{position:relative}@keyframes drain{to{stroke-dashoffset:100}}
@@ -39,7 +40,7 @@ dialog::backdrop{background:#26272466}dialog .row{justify-content:flex-start;gap
 </style></head><body><main>
 <header><h1>Gregg Studio</h1><nav id="nav"></nav><button id="book" class="icon" aria-label="Library" title="Library" aria-haspopup="dialog"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6C10 4.500 7 4.500 4 5v13c3-.5 6-.5 8 1 2-1.500 5-1.500 8-1V5c-3-.5-6-.5-8 1zv13"/></svg></button><button id="gear" class="icon" aria-label="Settings" title="Settings" aria-haspopup="dialog"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></svg></button></header><p id="sum" class="m"></p>
 <div id="prompt"></div><div class="row" id="opts"></div>
-<div id="stage"><canvas id="c" aria-label="Writing area"></canvas><div id="count" role="timer" hidden></div></div>
+<div id="stage"><canvas id="c" aria-label="Writing area"></canvas><div id="count" role="timer" hidden></div><div id="need" class="m"></div></div>
 <div class="row" id="tools"><button data-a="undo">Undo</button><button data-a="redo">Redo</button><button data-a="clear">Clear</button><button data-a="ref">Show reference</button><button data-a="demo">Play stroke</button><button data-a="submit" class="go">Check</button><button data-a="next">Next</button><button data-a="auto">Auto</button></div>
 <div id="fb" aria-live="polite"></div><div class="row" id="thumbs"></div>
 <dialog id="lib" aria-labelledby="libh"><div class="top"><h2 id="libh">Library</h2><button id="libx" aria-label="Close">✕</button></div><div id="libb"></div></dialog>
@@ -130,7 +131,7 @@ if(mode=="Learn"){o=btn("Previous","prev")+btn("Next","next")+`<span>${s.tip}${s
 if(mode=="Practice"){o=btn("Write it","kind:Write",!read)+btn("Read it","kind:Read",read);if(read){t="Which word or sound is this?";o+=`<input id="ans" placeholder="Type your answer" autocomplete="off">`}else{t=hide?"Listen, then write":`Write “${s.word}”`;o+=btn("Hear it","say")+btn("Dictation","hide",hide)}}
 if(mode=="Repeat"){t=`${U}: attempt ${Math.min(rep+1,total)} of ${total}`;o=`<label>Repetitions <select id="total">${[3,5,10,15].map(v=>`<option ${v==total?"selected":""}>${v}</option>`).join("")}</select></label>`}
 if(mode=="Learn"||mode=="Trace"||mode=="Repeat")o+=`<label>Item <select id="sym">${keys.map(k=>`<option value="${k}" ${k==cur?"selected":""}>${S[k].code?S[k].word:label(k)+" ("+S[k].word+")"}</option>`).join("")}</select></label>`;
-$("#prompt").textContent=t;$("#opts").innerHTML=o;$("#thumbs").hidden=mode!="Repeat";$("main").classList.toggle("rep",mode=="Repeat");$('[data-a=ref]').hidden=$('[data-a=demo]').hidden=read;
+$("#need").textContent=read?"":"1 stroke"+(s.dot?" + 1 tap":"");$("#prompt").textContent=t;$("#opts").innerHTML=o;$("#thumbs").hidden=mode!="Repeat";$("main").classList.toggle("rep",mode=="Repeat");$('[data-a=ref]').hidden=$('[data-a=demo]').hidden=read;
 if($("#sym"))$("#sym").onchange=e=>go(e.target.value);if($("#total"))$("#total").onchange=e=>{total=+e.target.value;go(cur)};if($("#ans"))$("#ans").onkeydown=e=>{if(e.key=="Enter")act("submit")};draw()}
 function go(k){stop();live=null;cancelAnimationFrame(anim);cur=k;strokes=[];redo=[];done=false;show=mode=="Learn"||mode=="Trace";rep=0;$("#thumbs").innerHTML=$("#fb").innerHTML="";if(mode=="Learn"){P.lesson=keys.indexOf(k);save()}ui()}
 function act(a){const [n,v]=a.split(":");
