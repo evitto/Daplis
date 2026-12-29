@@ -29,16 +29,20 @@ canvas#c{width:100%;aspect-ratio:3/2;background:var(--paper);border:1px solid va
 #thumbs{display:flex;justify-content:safe center;gap:6px;height:72px;overflow-x:auto;font-size:12px;color:var(--mute)}
 #thumbs[hidden]{display:none}#thumbs canvas{width:72px;border:1px solid var(--line);border-radius:4px;background:var(--paper)}
 @media(max-width:480px){nav{order:1;width:100%}nav button{padding-inline:8px}}
-input{accent-color:var(--acc)}h1{margin-right:auto}#gear{display:grid;place-items:center;padding:7px;color:var(--mute)}
+input{accent-color:var(--acc)}h1{margin-right:auto}.icon{display:grid;place-items:center;padding:7px;color:var(--mute)}
 dialog{width:min(420px,calc(100% - 32px));max-height:calc(100% - 32px);border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);padding:16px 20px;text-align:left}
+#lib{width:min(560px,calc(100% - 32px))}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.card{border-color:var(--line);padding:8px;text-align:center}.card canvas,#big{width:100%;aspect-ratio:3/2;display:block}.card small{display:block}
+#big{border:1px solid var(--line);border-radius:8px;max-width:360px;margin:8px auto}#libb [aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
 dialog::backdrop{background:#26272466}dialog .row{justify-content:flex-start;gap:12px;margin:12px 0}
 .top{display:flex;justify-content:space-between;align-items:center}h2{font:600 18px Georgia,serif;margin:0}
 </style></head><body><main>
-<header><h1>Gregg Studio</h1><nav id="nav"></nav><button id="gear" aria-label="Settings" title="Settings" aria-haspopup="dialog"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></svg></button></header><p id="sum" class="m"></p>
+<header><h1>Gregg Studio</h1><nav id="nav"></nav><button id="book" class="icon" aria-label="Library" title="Library" aria-haspopup="dialog"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6C10 4.500 7 4.500 4 5v13c3-.5 6-.5 8 1 2-1.500 5-1.500 8-1V5c-3-.5-6-.5-8 1zv13"/></svg></button><button id="gear" class="icon" aria-label="Settings" title="Settings" aria-haspopup="dialog"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></svg></button></header><p id="sum" class="m"></p>
 <div id="prompt"></div><div class="row" id="opts"></div>
 <div id="stage"><canvas id="c" aria-label="Writing area"></canvas><div id="count" role="timer" hidden></div></div>
 <div class="row" id="tools"><button data-a="undo">Undo</button><button data-a="redo">Redo</button><button data-a="clear">Clear</button><button data-a="ref">Show reference</button><button data-a="demo">Play stroke</button><button data-a="submit" class="go">Check</button><button data-a="next">Next</button><button data-a="auto">Auto</button></div>
 <div id="fb" aria-live="polite"></div><div class="row" id="thumbs"></div>
+<dialog id="lib" aria-labelledby="libh"><div class="top"><h2 id="libh">Library</h2><button id="libx" aria-label="Close">✕</button></div><div id="libb"></div></dialog>
 <dialog id="set" aria-labelledby="seth"><div class="top"><h2 id="seth">Settings</h2><button id="close" aria-label="Close">✕</button></div>
 <p><small>Gregg Shorthand, Anniversary edition (1929), Unit 1.</small></p>
 <div class="row"><label>Pen <input id="pen" type="range" min="1" max="6" step=".5"></label><input id="ink" type="color"><label><input id="guides" type="checkbox"> Guide lines</label><label>Countdown <select id="secs"><option value="1">1 s</option><option value="2">2 s</option><option value="3">3 s</option><option value="5">5 s</option><option value="8">8 s</option><option value="10">10 s</option></select></label></div>
@@ -143,5 +147,14 @@ document.onclick=e=>{const b=e.target.closest("[data-a]");if(b)act(b.dataset.a)}
 $("#pen").value=P.pen;$("#ink").value=P.ink;$("#guides").checked=P.guides;$("#secs").value=P.secs;const dg=$("#set");$("#gear").onclick=()=>{$("#msg").textContent="";dg.showModal()};$("#close").onclick=()=>dg.close();dg.onclick=e=>{if(e.target==dg){const r=dg.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dg.close()}};$("#secs").onchange=e=>{P.secs=+e.target.value;save()};
 ["pen","ink","guides"].forEach(i=>$("#"+i).oninput=e=>{P[i]=i=="guides"?e.target.checked:i=="pen"?+e.target.value:e.target.value;save();draw()});
 $("#imp").onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(typeof d.stat!="object"||!Object.values(d.stat).every(x=>x&&[x.n,x.ok,x.box,x.due].every(Number.isFinite)))throw 0;P.stat=d.stat;save();ui()}catch{$("#msg").textContent="That file isn't a Gregg Studio progress export."}e.target.value=""};
+const dl=$("#lib"),groups={All:keys,Curves:["k","g","r","l"],Straight:["n","m","t","d"],Circles:["a","e"]};let filter="All",libAnim=0;
+function sketch(c,k,part=48){c.width=360;c.height=240;const x=c.getContext("2d"),p=S[k].p,xs=p.map(q=>q[0]),ys=p.map(q=>q[1]),ox=60-(Math.min(...xs)+Math.max(...xs))/2,oy=40-(Math.min(...ys)+Math.max(...ys))/2,r=p.map(q=>[q[0]+ox,q[1]+oy]);x.scale(3,3);path(x,r.slice(0,part),2.5,"#262724");x.fillStyle="#4d6040";x.beginPath();x.arc(r[0][0],r[0][1],3,0,7);x.fill()}
+const score=k=>{const t=P.stat[k];return t?Math.round(acc(k)*100)+"% over "+t.n+(t.due<Date.now()?", due":""):"Not practiced"};
+function grid(){cancelAnimationFrame(libAnim);$("#libh").textContent="Library";$("#libb").innerHTML=`<div class="row">${Object.keys(groups).map(g=>`<button data-f="${g}" aria-pressed="${g==filter}">${g}</button>`).join("")}</div><div class="cards">${groups[filter].map(k=>`<button class="card" data-k="${k}"><canvas aria-hidden="true"></canvas><b>${k.toUpperCase()}</b> ${S[k].word}<small>${score(k)}</small></button>`).join("")}</div>`;dl.querySelectorAll(".card").forEach(b=>sketch(b.querySelector("canvas"),b.dataset.k))}
+function play(k){cancelAnimationFrame(libAnim);let i=0;const f=()=>{sketch($("#big"),k,++i);if(i<48)libAnim=requestAnimationFrame(f)};f()}
+function detail(k){const t=S[k];$("#libh").textContent=`${k.toUpperCase()}: ${t.say}`;$("#libb").innerHTML=`<canvas id="big" role="img" aria-label="Outline of ${k.toUpperCase()}"></canvas><p>${t.tip}</p><p>Brief form: <b>${[t.word,...t.also||[]].join(", ")}</b></p><p class="m">${score(k)}</p><div class="row"><button data-b>Back</button><button data-p="${k}">Play stroke</button><button data-m="Trace" data-s="${k}">Trace</button><button data-m="Repeat" data-s="${k}" class="go">Repeat</button></div>`;play(k)}
+$("#book").onclick=()=>{grid();dl.showModal()};$("#libx").onclick=()=>dl.close();dl.onclose=()=>cancelAnimationFrame(libAnim);
+dl.onclick=e=>{const b=e.target.closest("button");if(!b){const r=dl.getBoundingClientRect();if(e.target==dl&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))dl.close();return}const d=b.dataset;
+if(d.f){filter=d.f;grid()}else if(d.k)detail(d.k);else if("b" in d)grid();else if(d.p)play(d.p);else if(d.m){dl.close();mode=d.m;kind="Write";go(d.s)}};
 addEventListener("resize",()=>draw());ui();
 </script></body></html>
