@@ -18,3 +18,5 @@ Not yet built: joins between two consonants, phrases, sentences, later units, of
 ## Apps
 
 `index.html` is the welcome page. Gregg Studio is in `gregg/`. Learn Arabic (the 28 standalone letters) is in `arabic/`.
+
+Learn Japanese (hiragana and katakana) is in `japanese/`. Its stroke data is from [KanjiVG](https://kanjivg.tagaini.net) by Ulrich Apel, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
