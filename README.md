@@ -11,6 +11,6 @@ Practice Gregg Shorthand (Anniversary, 1929) by hand. One static `index.html`, n
 Settings → Pages → Source: **Deploy from a branch**, then `main` and `/ (root)`. Every push to `main` publishes.
 
 ## Scope
-Unit 1 strokes (K G R L N M T D), the A and E circles, their one-stroke brief forms, and 30 words from the Unit 1 word list, and 25 short phrases. Outlines are independent approximations from the manual's text description, not yet checked against its plates. Source: https://greggshorthand.github.io/anunit01.html
+Unit 1 strokes (K G R L N M T D), the A and E circles, their one-stroke brief forms, and 30 words from the Unit 1 word list, and 24 short phrases. Outlines are independent approximations from the manual's text description, not yet checked against its plates. Source: https://greggshorthand.github.io/anunit01.html
 
 Not yet built: joins between two consonants, phrases, sentences, later units, offline caching.
