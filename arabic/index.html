@@ -1,0 +1,148 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Learn Arabic</title><link rel="icon" type="image/svg+xml" href="icon.svg"><style>
+:root{--bg:#fbfaf6;--paper:#fffefa;--ink:#262724;--mute:#76776f;--acc:#4d6040;--line:#e4e2d8;--bad:#a9573f}
+*{box-sizing:border-box}html{scrollbar-gutter:stable}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+main{max-width:720px;margin:auto;padding:16px;text-align:center}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 16px;border-bottom:1px solid var(--line);padding-bottom:8px}
+h1{font:600 20px Georgia,serif;margin:0}p{margin:4px 0}small,.m{color:var(--mute)}a{color:var(--acc)}
+.row,nav{display:flex;flex-wrap:wrap;gap:4px;align-items:center;justify-content:center}nav{gap:0}
+button,select,input,.btn{font:inherit;background:none;color:inherit;border:1px solid transparent;border-radius:6px;padding:6px 10px;cursor:pointer}
+button:hover,.btn:hover{background:#efede4}select,input:not([type]){border-color:var(--line)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+nav button{color:var(--mute);border-radius:0;border-bottom:2px solid transparent}
+nav button[aria-pressed=true]{color:var(--ink);border-bottom-color:var(--acc)}
+#opts button[aria-pressed=true],button[data-a=auto][aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
+.go,.go:hover{background:var(--acc);color:#fff;padding-inline:20px}
+#sum{font-size:13px;margin:8px 0 0}
+#prompt{font:26px Georgia,serif;margin:8px 0 4px}
+#opts{min-height:38px;margin-bottom:8px}
+#stage{position:relative;margin:auto;max-width:max(300px,calc((100vh - var(--used))*1.5));max-width:max(300px,calc((100dvh - var(--used))*1.5))}
+main{--used:370px}main.rep{--used:450px}
+canvas#c{width:100%;aspect-ratio:3/2;background:var(--paper);border:1px solid var(--line);border-radius:12px;touch-action:none;display:block}
+#count{position:absolute;top:10px;right:10px;width:52px;height:52px;pointer-events:none;display:grid;place-items:center;font:600 22px Georgia,serif;color:var(--acc)}
+#count[hidden]{display:none}
+#need{position:absolute;top:8px;left:12px;font-size:13px;pointer-events:none}
+#count svg{position:absolute;inset:0;transform:rotate(-90deg)}
+#count circle{fill:var(--paper);stroke:var(--acc);stroke-width:3;stroke-dasharray:100;animation:drain 3s linear forwards}
+#count span{position:relative}@keyframes drain{to{stroke-dashoffset:100}}
+#tools{margin-top:8px}
+#fb{height:5.8em;overflow-y:auto;font-size:14px;margin-top:4px}
+#thumbs{display:flex;justify-content:safe center;gap:6px;height:72px;overflow-x:auto;font-size:12px;color:var(--mute)}
+#thumbs[hidden]{display:none}#thumbs canvas{width:72px;border:1px solid var(--line);border-radius:4px;background:var(--paper)}
+@media(max-width:480px){nav{order:1;width:100%}nav button{padding-inline:8px}}
+input{accent-color:var(--acc)}h1{margin-right:auto}.icon{display:grid;place-items:center;padding:7px;color:var(--mute)}
+dialog{width:min(420px,calc(100% - 32px));max-height:calc(100% - 32px);border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);padding:16px 20px;text-align:left}
+#lib{width:min(560px,calc(100% - 32px))}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.card{border-color:var(--line);padding:8px;text-align:center}.card canvas,#big{width:100%;aspect-ratio:3/2;display:block}.card small{display:block}.card[hidden]{display:none}
+#big{border:1px solid var(--line);border-radius:8px;max-width:360px;margin:8px auto}#libb [aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
+dialog::backdrop{background:#26272466}dialog .row{justify-content:flex-start;gap:12px;margin:12px 0}
+.top{display:flex;justify-content:space-between;align-items:center}h2{font:600 18px Georgia,serif;margin:0}
+</style></head><body><main>
+<header><a href="../" aria-label="All apps" title="All apps">←</a> <h1>Learn Arabic</h1><nav id="nav"></nav><button id="book" class="icon" aria-label="Library" title="Library" aria-haspopup="dialog"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6C10 4.500 7 4.500 4 5v13c3-.5 6-.5 8 1 2-1.500 5-1.500 8-1V5c-3-.5-6-.5-8 1zv13"/></svg></button><button id="gear" class="icon" aria-label="Settings" title="Settings" aria-haspopup="dialog"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></svg></button></header><p id="sum" class="m"></p>
+<div id="prompt"></div><div class="row" id="opts"></div>
+<div id="stage"><canvas id="c" aria-label="Writing area"></canvas><div id="count" role="timer" hidden></div><div id="need" class="m"></div></div>
+<div class="row" id="tools"><button data-a="undo">Undo</button><button data-a="redo">Redo</button><button data-a="clear">Clear</button><button data-a="ref">Show reference</button><button data-a="demo">Play stroke</button><button data-a="submit" class="go">Check</button><button data-a="next">Next</button><button data-a="auto">Auto</button></div>
+<div id="fb" aria-live="polite"></div><div class="row" id="thumbs"></div>
+<dialog id="lib" aria-labelledby="libh"><div class="top"><h2 id="libh">Library</h2><button id="libx" aria-label="Close">✕</button></div><div id="libb"></div></dialog>
+<dialog id="set" aria-labelledby="seth"><div class="top"><h2 id="seth">Settings</h2><button id="close" aria-label="Close">✕</button></div>
+<p><small>Arabic alphabet, standalone forms.</small></p>
+<div class="row"><label>Pen <input id="pen" type="range" min="1" max="6" step=".5"></label><input id="ink" type="color"><label><input id="guides" type="checkbox"> Guide lines</label><label>Countdown <select id="secs"><option value="1">1 s</option><option value="2">2 s</option><option value="3">3 s</option><option value="5">5 s</option><option value="8">8 s</option><option value="10">10 s</option></select></label></div>
+<div class="row"><button data-a="export">Export progress</button><label class="btn">Import progress<input id="imp" type="file" accept=".json" hidden></label><button data-a="reset">Reset progress</button></div>
+<p><small>The letter shapes are simplified hand-drawn outlines. Check them with someone who writes Arabic. Scores measure shape similarity only.</small></p><p id="msg" class="m" role="status"></p></dialog>
+</main><script>
+const $=s=>document.querySelector(s), W=360,H=240,BASE=160,START=110,MARK=20;
+// Units: ruled lines are 100 apart. Strokes start at 0,0.
+// name|letter|sound|strokes (baseline y=0, written from the right)|dots
+const bowl="M50,-20C58,0 40,4 0,4C-45,4 -58,0 -48,-22",jim="M-28,-34C-10,-46 5,-28 28,-32C-10,-20 -36,0 -30,25C-24,48 14,50 30,36",dal="M-8,-42C10,-28 20,-12 18,-4C10,4 -10,2 -20,-4",ra="M14,-24C22,0 6,24 -24,30",sin="M60,-18C62,6 42,6 40,-14C40,6 20,6 18,-14C20,26 -56,36 -50,-10",sad="M8,-4C28,-36 60,-34 56,-14C52,2 24,2 8,-4L2,-18C10,28 -60,36 -52,-10",tah="M-30,0C0,-4 16,-36 38,-30C54,-20 32,2 -30,0~M-12,-80L-10,-2",ayn="M22,-40C2,-52 -18,-30 -4,-20C4,-16 14,-20 22,-22C-16,-10 -36,12 -24,30C-12,46 16,46 28,36";
+const S={};[["alif","ا","long a","M0,-80L-3,0"],["ba","ب","b",bowl,"0,20"],["ta","ت","t",bowl,"-8,-18 8,-18"],["tha","ث","th in think",bowl,"-8,-14 8,-14 0,-27"],["jim","ج","j",jim,"0,14"],["hha","ح","breathy h",jim],["kha","خ","ch in loch",jim,"0,-56"],["dal","د","d",dal],["dhal","ذ","th in this",dal,"-6,-58"],["ra","ر","rolled r",ra],["zay","ز","z",ra,"16,-42"],["sin","س","s",sin],["shin","ش","sh",sin,"28,-30 46,-30 37,-43"],["sad","ص","heavy s",sad],["dad","ض","heavy d",sad,"34,-46"],["tah","ط","heavy t",tah],["zah","ظ","heavy z",tah,"20,-50"],["ayn","ع","deep throat sound",ayn],["ghayn","غ","gargled gh",ayn,"4,-64"],["fa","ف","f","M34,-12C14,-14 16,-38 32,-38C46,-38 44,-14 40,-4C30,8 -52,12 -48,-16","30,-54"],["qaf","ق","deep q","M28,-10C8,-12 10,-36 26,-36C40,-36 38,-14 32,4C20,36 -42,36 -36,-6","18,-52 34,-52"],["kaf","ك","k","M34,-78L34,-8C34,4 20,4 0,4C-30,4 -44,2 -38,-18~M10,-46C-12,-46 -8,-34 2,-32C12,-30 4,-20 -12,-22"],["lam","ل","l","M24,-80L24,0C24,34 -36,34 -32,-6"],["mim","م","m","M8,-8C-6,-30 30,-36 28,-14C26,2 12,-2 8,-8C-4,-12 -16,-4 -16,6L-16,44"],["nun","ن","n","M34,-18C46,34 -46,34 -34,-18","0,-18"],["haa","ه","h","M4,-42C26,-24 26,0 4,0C-18,0 -20,-24 -2,-28C8,-30 12,-20 8,-14"],["waw","و","w or long u","M18,-8C-2,-6 -2,-30 14,-30C30,-30 28,0 14,14C4,24 -10,28 -24,28"],["ya","ي","y or long i","M34,-20C14,-34 -4,-14 18,-6C48,6 30,30 -6,28C-40,26 -44,8 -36,-10","-4,44 12,44"]].forEach(([n,ar,say,d,dd])=>{
+const st=d.split("~").map(d=>{const e=document.createElementNS("http://www.w3.org/2000/svg","path");e.setAttribute("d",d);const L=e.getTotalLength();return Array.from({length:48},(_,i)=>{const q=e.getPointAtLength(L*i/47);return[q.x,q.y]})}),dots=dd?dd.split(" ").map(v=>v.split(",").map(Number)):[];
+S[n]={s:st,p:st.flat(),dots,ar,word:n,n:ar+" "+n,say,tip:`Sounds like ${say}. ${st.length>1?"Two strokes":"One stroke"}, starting at the green dot${dots.length?", then tap the dots":""}.`}});
+const keys=Object.keys(S),label=k=>S[k].n;
+const need=k=>S[k].s.length+" stroke"+(S[k].s.length>1?"s":"")+(S[k].dots.length?" + "+S[k].dots.length+" tap"+(S[k].dots.length>1?"s":""):"");
+// draw the first `part` points of a letter, then its dots
+function glyph(c,k,dx,dy,part,w,col,dash){let left=part;for(const st of S[k].s){if(left<=0)return;path(c,st.slice(0,left).map(q=>[q[0]+dx,q[1]+dy]),w,col,dash);left-=st.length}if(left>=0)S[k].dots.forEach(d=>path(c,[[d[0]+dx,d[1]+dy]],w*2.2,col))}
+const mid=p=>(Math.min(...p.map(q=>q[0]))+Math.max(...p.map(q=>q[0])))/2;
+let P={stat:{},lesson:0,pen:2.5,secs:3,ink:"#2d2e2b",guides:true};
+try{Object.assign(P,JSON.parse(localStorage.arabic||"{}"))}catch{}
+const save=()=>{try{localStorage.arabic=JSON.stringify(P)}catch{}};
+let mode="Learn",kind="Write",cur=keys[P.lesson]||"alif",strokes=[],redo=[],live=null,show=true,done=false,rep=0,total=5,anim=0,hide=false,confirmReset=0,timer=0,waiting=false;
+const cv=$("#c"),cx=cv.getContext("2d");
+function placed(k){const dx=180-mid(S[k].p);return S[k].p.map(q=>[q[0]+dx,q[1]+BASE])}
+function path(c,pts,w,col,dash=[]){c.strokeStyle=col;c.lineWidth=w;c.lineCap=c.lineJoin="round";c.setLineDash(dash);c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));if(pts.length==1)c.lineTo(pts[0][0]+.1,pts[0][1]);c.stroke();c.setLineDash([])}
+function mine(c,s){if(s.length<2)return path(c,s,P.pen,P.ink);for(let i=1;i<s.length;i++)path(c,[s[i-1],s[i]],P.pen*(.5+(s[i][2]||.5)),P.ink)}
+function guideStyle(){if(mode=="Trace")return show?["#b9b7ad",[5,5]]:null;if(mode=="Repeat"){const f=[["#8d8f84",[]],["#c6c4ba",[]],["#c6c4ba",[4,6]],null][Math.min(3,Math.floor(rep*4/total))];return show?["#8d8f84",[]]:f}return show?["#9da592",[5,4]]:null}
+function draw(part){const d=devicePixelRatio||1,w=cv.clientWidth*d,h=w*H/W;if(cv.width!=Math.round(w)){cv.width=w;cv.height=h}cx.setTransform(cv.width/W,0,0,cv.width/W,0,0);cx.clearRect(0,0,W,H);
+if(P.guides){path(cx,[[0,BASE-100],[W,BASE-100]],.6,"#e3e0d5");path(cx,[[0,BASE],[W,BASE]],1,"#c9c6b8");}
+const g=kind=="Read"&&mode=="Practice"?["#2d2e2b",[]]:guideStyle();
+if(g){const r=placed(cur);const dx=180-mid(S[cur].p);glyph(cx,cur,dx,BASE,999,2,g[0],g[1]);if(!(mode=="Practice"&&kind=="Read")){const a=r[0],i=10,b=r[i],z=r[i-2],t=Math.atan2(b[1]-z[1],b[0]-z[0]);cx.fillStyle="#4d6040";cx.beginPath();cx.arc(a[0],a[1],3.5,0,7);cx.fill();path(cx,[[b[0]-7*Math.cos(t-.6),b[1]-7*Math.sin(t-.6)],b,[b[0]-7*Math.cos(t+.6),b[1]-7*Math.sin(t+.6)]],1.5,"#4d6040")}
+if(part)glyph(cx,cur,dx,BASE,part,3,"#4d6040")}
+strokes.forEach(s=>mine(cx,s));if(live)mine(cx,live)}
+const at=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height,e.pointerType=="pen"?e.pressure:.5]};
+cv.onpointerdown=e=>{if(live||done||(kind=="Read"&&mode=="Practice")||e.button>0)return;cv.setPointerCapture(e.pointerId);live=[at(e)];live.id=e.pointerId;draw()};
+cv.onpointermove=e=>{if(live&&e.pointerId==live.id){live.push(at(e));draw()}};
+cv.onpointerup=cv.onpointercancel=e=>{if(live&&e.pointerId==live.id){const s=live;strokes.push(s);redo=[];live=null;draw();if(P.auto&&e.type=="pointerup"&&strokes.filter(q=>len(q)>6).length>=S[cur].s.length&&strokes.filter(q=>len(q)<=6).length>=S[cur].dots.length)act("submit")}};
+const len=p=>p.reduce((s,q,i)=>i?s+Math.hypot(q[0]-p[i-1][0],q[1]-p[i-1][1]):0,0);
+function resample(p,n=32){const L=len(p)||1,o=[];let i=1,acc=0;for(let j=0;j<n;j++){const t=L*j/(n-1);let seg;while(i<p.length&&acc+(seg=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]))<t){acc+=seg;i++}if(i>=p.length){o.push(p[p.length-1].slice(0,2));continue}const f=seg?(t-acc)/seg:0;o.push([0,1].map(k=>p[i-1][k]+(p[i][k]-p[i-1][k])*f))}return o}
+function norm(p){const c=[0,1].map(k=>p.reduce((s,q)=>s+q[k],0)/p.length),m=Math.max(...[0,1].map(k=>Math.max(...p.map(q=>q[k]))-Math.min(...p.map(q=>q[k]))))||1;return p.map(q=>[(q[0]-c[0])/m,(q[1]-c[1])/m])}
+function dtw(a,b){let prev=[0,...b.map(()=>Infinity)];for(const p of a){const row=[Infinity];b.forEach((q,j)=>row.push(Math.hypot(p[0]-q[0],p[1]-q[1])+Math.min(prev[j],prev[j+1],row[j])));prev=row}return prev[b.length]/a.length}
+function compare(long,taps,k){const t=S[k],u=long.flat(),a=resample(u,64),b=resample(t.p,64),size=len(u)/len(t.p),dist=dtw(norm(a),norm(b)),rev=dtw(norm([...a].reverse()),norm(b))<dist*.6;
+const ys=u.map(q=>q[1]),c=(Math.min(...ys)+Math.max(...ys))/2,ry=t.p.map(q=>q[1]),rc=(Math.min(...ry)+Math.max(...ry))/2,above=v=>v.filter(y=>y<0).length,miss=Math.abs(taps.length-t.dots.length),side=!miss&&above(taps.map(q=>q[0][1]-c))!=above(t.dots.map(d=>d[1]-rc));
+return{score:Math.max(0,Math.round(100-dist*300-Math.abs(Math.log(size||.01))*40-(rev?35:0)-miss*20-(side?30:0))),size,rev,dist,miss,side}}
+function grade(){const long=strokes.filter(q=>len(q)>6),taps=strokes.filter(q=>len(q)<=6);if(!long.length)return{score:0,notes:["Draw the letter first."]};
+const r=compare(long,taps,cur),n=[],extra=long.length-S[cur].s.length;if(extra){r.score=Math.max(0,r.score-15);n.push(`This letter takes ${need(cur)}.`)}
+if(r.miss)n.push("Check the number of dots.");if(r.side)n.push("The dots are on the wrong side.");n.push(r.rev?"Direction looks reversed. Start at the green dot.":"Direction looks right.");if(r.size<.75)n.push("Make it longer.");else if(r.size>1.33)n.push("Make it shorter.");if(r.dist>.1)n.push("The shape differs from the reference.");
+const best=keys.map(k=>[k,compare(long,taps,k).score]).sort((a,b)=>b[1]-a[1])[0];if(best[0]!=cur&&best[1]>r.score+8&&best[1]>60)n.push(`Closer to ${label(best[0])}.`);r.notes=n;return r}
+function record(ok){const x=P.stat[cur]||={n:0,ok:0,box:0};x.n++;x.ok+=ok;x.box=ok?Math.min(5,x.box+1):0;x.last=Date.now();x.due=Date.now()+[0,1,2,4,8,16][x.box]*864e5;save()}
+const acc=k=>P.stat[k]?P.stat[k].ok/P.stat[k].n:0;
+function pick(){const pool=mode=="Review"?keys.filter(k=>P.stat[k]&&(acc(k)<.8||P.stat[k].due<Date.now())):keys.filter(k=>k!=cur);return pool.length?pool[Math.random()*pool.length|0]:null}
+function speak(){speechSynthesis.cancel();speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(S[cur].ar),{lang:"ar-SA"}))}
+const btn=(t,a,on)=>`<button data-a="${a}" aria-pressed="${!!on}">${t}</button>`;
+function stop(){clearTimeout(timer);waiting=false;$("#count").hidden=true}
+function later(f){stop();waiting=true;const c=$("#count");c.hidden=false;let n=+P.secs||3;
+c.innerHTML='<svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.9"/></svg><span></span>';c.querySelector("span").textContent=n;c.querySelector("circle").style.animationDuration=n+"s";
+const tick=()=>{if(--n){c.querySelector("span").textContent=n;timer=setTimeout(tick,1000)}else{stop();f()}};timer=setTimeout(tick,1000)}
+function ui(){$("[data-a=auto]").setAttribute("aria-pressed",!!P.auto);$("#nav").innerHTML=["Learn","Practice","Trace","Repeat","Review"].map(m=>btn(m,"mode:"+m,m==mode)).join("");
+const n=Object.values(P.stat).reduce((s,x)=>s+x.n,0),ok=Object.values(P.stat).reduce((s,x)=>s+x.ok,0);$("#sum").textContent=`${Object.keys(P.stat).length} of ${keys.length} items practiced. ${n?Math.round(ok/n*100)+"% accuracy over "+n+" attempts.":"Start with Learn, then Trace."}`;
+const s=S[cur],U=label(cur),read=mode=="Practice"&&kind=="Read";let t=`${U}: ${s.say}`,o="";
+if(mode=="Learn"){o=btn("Previous","prev")+btn("Next","next")+`<span>${s.tip}</span>`}
+if(mode=="Practice"){o=btn("Write it","kind:Write",!read)+btn("Read it","kind:Read",read);if(read){t="Which letter is this? Type its name.";o+=`<input id="ans" placeholder="Type your answer" autocomplete="off">`}else{t=hide?"Listen, then write":`Write “${s.word}”`;o+=btn("Hear it","say")+btn("Dictation","hide",hide)}}
+if(mode=="Repeat"){t=`${U}: attempt ${Math.min(rep+1,total)} of ${total}`;o=`<label>Repetitions <select id="total">${[3,5,10,15].map(v=>`<option ${v==total?"selected":""}>${v}</option>`).join("")}</select></label>`}
+if(mode=="Learn"||mode=="Trace"||mode=="Repeat")o+=`<label>Item <select id="sym">${keys.map(k=>`<option value="${k}" ${k==cur?"selected":""}>${label(k)}</option>`).join("")}</select></label>`;
+$("#need").textContent=read?"":need(cur);$("#prompt").textContent=t;$("#opts").innerHTML=o;$("#thumbs").hidden=mode!="Repeat";$("main").classList.toggle("rep",mode=="Repeat");$('[data-a=ref]').hidden=$('[data-a=demo]').hidden=read;
+if($("#sym"))$("#sym").onchange=e=>go(e.target.value);if($("#total"))$("#total").onchange=e=>{total=+e.target.value;go(cur)};if($("#ans"))$("#ans").onkeydown=e=>{if(e.key=="Enter")act("submit")};draw()}
+function go(k){stop();live=null;cancelAnimationFrame(anim);cur=k;strokes=[];redo=[];done=false;show=mode=="Learn"||mode=="Trace";rep=0;$("#thumbs").innerHTML=$("#fb").innerHTML="";if(mode=="Learn"){P.lesson=keys.indexOf(k);save()}ui()}
+function act(a){const [n,v]=a.split(":");
+if(waiting&&["undo","redo","clear","submit"].includes(n))return;
+if(n=="auto"){P.auto=!P.auto;save();$("[data-a=auto]").setAttribute("aria-pressed",P.auto);if(!P.auto&&waiting){stop();if(mode=="Repeat"){strokes=[];show=false;done=rep>=total;draw()}}return}
+if(n=="mode"){mode=v;kind="Write";const k=v=="Review"?pick():cur;go(k||cur);if(v=="Review"&&!k)$("#fb").textContent="Nothing is due. Practice a few symbols first.";return}
+if(n=="kind"){kind=v;return go(pick())}
+if(n=="undo"&&strokes.length&&!done)redo.push(strokes.pop());if(n=="redo"&&redo.length&&!done)strokes.push(redo.pop());
+if(n=="clear"){strokes=[];redo=[];done=false;$("#fb").textContent=""}
+if(n=="ref")show=!show;if(n=="say")speak();if(n=="hide"){hide=!hide;ui();if(hide)speak();return}
+if(n=="demo"){cancelAnimationFrame(anim);show=true;let i=0;const f=()=>{draw(++i);if(i<S[cur].p.length)anim=requestAnimationFrame(f)};return f()}
+if(n=="next"){const i=keys.indexOf(cur);return go(mode=="Learn"?keys[(i+1)%keys.length]:pick()||cur)}
+if(n=="prev")return go(keys[(keys.indexOf(cur)+keys.length-1)%keys.length]);
+if(n=="submit"){const s=S[cur];if(done)return;
+if(mode=="Practice"&&kind=="Read"){const v=$("#ans").value.trim().toLowerCase();if(!v)return;const ok=(v==cur||v==s.ar);record(ok);done=true;$("#fb").textContent=`${ok?"Correct.":"Not this one."} It is ${label(cur)}.`;return}
+if(!strokes.length){$("#fb").textContent="Write on the lines first, then check.";return}
+const r=grade(),g=r.score>=75?"Good":r.score>=55?"Almost":"Try again";record(r.score>=75);
+$("#fb").innerHTML=`<p style="color:${r.score>=75?"var(--acc)":"var(--bad)"}"><b>${g}</b>, ${r.score}% similar</p><p>${r.notes.join(" ")}</p>`;
+if(mode=="Repeat"){const c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");strokes.forEach(q=>mine(x,q));c.title=r.score+"%";const f=document.createElement("div");f.append(c,document.createElement("br"),r.score+"%");$("#thumbs").append(f);rep++;redo=[];if(P.auto){done=show=true;later(()=>{if(rep>=total)return act("next");strokes=[];done=show=false;$("#fb").textContent="";draw()})}else{strokes=[];show=false;if(rep>=total)done=true}$("#prompt").textContent=rep>=total?"Set complete":`${label(cur)}: attempt ${rep+1} of ${total}`}else{done=true;show=true;if(P.auto)later(()=>act("next"))}}
+if(n=="export"){const l=document.createElement("a");l.href=URL.createObjectURL(new Blob([JSON.stringify(P)],{type:"application/json"}));l.download="arabic-progress.json";l.click()}
+if(n=="reset"){const b=$('[data-a=reset]');if(Date.now()-confirmReset>4000){confirmReset=Date.now();b.textContent="Tap again to erase";setTimeout(()=>b.textContent="Reset progress",4000)}else{P.stat={};P.lesson=0;save();b.textContent="Reset progress";go("alif")}return}
+draw()}
+document.onclick=e=>{const b=e.target.closest("[data-a]");if(b)act(b.dataset.a)};
+$("#pen").value=P.pen;$("#ink").value=P.ink;$("#guides").checked=P.guides;$("#secs").value=P.secs;const dg=$("#set");$("#gear").onclick=()=>{$("#msg").textContent="";dg.showModal()};$("#close").onclick=()=>dg.close();dg.onclick=e=>{if(e.target==dg){const r=dg.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dg.close()}};$("#secs").onchange=e=>{P.secs=+e.target.value;save()};
+["pen","ink","guides"].forEach(i=>$("#"+i).oninput=e=>{P[i]=i=="guides"?e.target.checked:i=="pen"?+e.target.value:e.target.value;save();draw()});
+$("#imp").onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(typeof d.stat!="object"||!Object.values(d.stat).every(x=>x&&[x.n,x.ok,x.box,x.due].every(Number.isFinite)))throw 0;P.stat=d.stat;save();ui()}catch{$("#msg").textContent="That file isn't a Learn Arabic progress export."}e.target.value=""};
+const dl=$("#lib"),dc=(a,b)=>keys.filter(k=>S[k].dots.length>=a&&S[k].dots.length<=b),groups={All:keys,"No dots":dc(0,0),"One dot":dc(1,1),"2–3 dots":dc(2,3)};let filter="All",query="",libAnim=0;
+function sketch(c,k,part=999){c.width=360;c.height=240;const x=c.getContext("2d");x.scale(1.6,1.6);const dx=112-mid(S[k].p),dy=92;glyph(x,k,dx,dy,part,4,"#262724");const a=S[k].p[0];x.fillStyle="#4d6040";x.beginPath();x.arc(a[0]+dx,a[1]+dy,5,0,7);x.fill()}
+const score=k=>{const t=P.stat[k];return t?Math.round(acc(k)*100)+"% over "+t.n+(t.due<Date.now()?", due":""):"Not practiced"};
+function grid(){cancelAnimationFrame(libAnim);$("#libh").textContent="Library";$("#libb").innerHTML=`<div class="row">${Object.keys(groups).map(g=>`<button data-f="${g}" aria-pressed="${g==filter}">${g}</button>`).join("")}</div><input id="q" type="search" placeholder="Search" aria-label="Search library" value="${query}" style="width:100%;margin-bottom:8px;border-color:var(--line)"><div class="cards">${groups[filter].map(k=>`<button class="card" data-k="${k}"><canvas aria-hidden="true"></canvas><b>${label(k)}</b><small>${score(k)}</small></button>`).join("")}</div>`;dl.querySelectorAll(".card").forEach(b=>sketch(b.querySelector("canvas"),b.dataset.k));const q=$("#q");q.oninput=()=>{query=q.value;const v=query.trim().toLowerCase();dl.querySelectorAll(".card").forEach(b=>{const t=S[b.dataset.k];b.hidden=![t.n,t.say].some(x=>x.toLowerCase().includes(v))})};q.oninput()}
+function play(k){cancelAnimationFrame(libAnim);let i=0;const f=()=>{sketch($("#big"),k,++i);if(i<S[k].p.length)libAnim=requestAnimationFrame(f)};f()}
+function detail(k){const t=S[k];$("#libh").textContent=`${label(k)}: ${t.say}`;$("#libb").innerHTML=`<canvas id="big" role="img" aria-label="Outline of ${label(k)}"></canvas><p>${t.tip}</p><p class="m">${score(k)}</p><div class="row"><button data-b>Back</button><button data-p="${k}">Play stroke</button><button data-m="Trace" data-s="${k}">Trace</button><button data-m="Repeat" data-s="${k}" class="go">Repeat</button></div>`;play(k)}
+$("#book").onclick=()=>{grid();dl.showModal()};$("#libx").onclick=()=>dl.close();dl.onclose=()=>cancelAnimationFrame(libAnim);
+dl.onclick=e=>{const b=e.target.closest("button");if(!b){const r=dl.getBoundingClientRect();if(e.target==dl&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))dl.close();return}const d=b.dataset;
+if(d.f){filter=d.f;grid()}else if(d.k)detail(d.k);else if("b" in d)grid();else if(d.p)play(d.p);else if(d.m){dl.close();mode=d.m;kind="Write";go(d.s)}};
+addEventListener("resize",()=>draw());ui();
+</script></body></html>
