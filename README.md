@@ -1,5 +1,7 @@
 # Gregg Studio
 
+[![Open Daplis](open-daplis.svg)](https://evitto.github.io/Daplis/)
+
 Practice Gregg Shorthand (Anniversary, 1929) by hand. One static `index.html`, no build step, no backend. Progress stays in your browser.
 
 ## Run locally
