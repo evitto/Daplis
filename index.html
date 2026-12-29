@@ -1,20 +1,43 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gregg Studio</title><link rel="icon" type="image/svg+xml" href="icon.svg"><style>
-:root{--bg:#f7f5ee;--paper:#fffdf7;--ink:#2d2e2b;--mute:#77786f;--acc:#4d6040;--line:#dbd8cc;--bad:#a9573f}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
-main{max-width:760px;margin:auto;padding:16px}h1{font:600 22px Georgia,serif;margin:0}p{margin:8px 0}small,.m{color:var(--mute)}
-nav,.row{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;align-items:center}
-button,select,input,.btn{font:inherit;background:none;color:inherit;border:1px solid var(--line);border-radius:6px;padding:7px 12px;cursor:pointer}
-button[aria-pressed=true],.go{background:var(--acc);border-color:var(--acc);color:#fff}
-canvas#c{width:100%;aspect-ratio:3/2;background:var(--paper);border:1px solid var(--line);touch-action:none;display:block}
-#prompt{font:28px Georgia,serif;min-height:42px}#thumbs canvas{width:100px;border:1px solid var(--line);background:var(--paper)}
+:root{--bg:#fbfaf6;--paper:#fffefa;--ink:#262724;--mute:#76776f;--acc:#4d6040;--line:#e4e2d8;--bad:#a9573f}
+*{box-sizing:border-box}html{scrollbar-gutter:stable}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+main{max-width:720px;margin:auto;padding:16px;text-align:center}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 16px;border-bottom:1px solid var(--line);padding-bottom:8px}
+h1{font:600 20px Georgia,serif;margin:0}p{margin:4px 0}small,.m{color:var(--mute)}a{color:var(--acc)}
+.row,nav{display:flex;flex-wrap:wrap;gap:4px;align-items:center;justify-content:center}nav{gap:0}
+button,select,input,.btn{font:inherit;background:none;color:inherit;border:1px solid transparent;border-radius:6px;padding:6px 10px;cursor:pointer}
+button:hover,.btn:hover{background:#efede4}select,input:not([type]){border-color:var(--line)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+nav button{color:var(--mute);border-radius:0;border-bottom:2px solid transparent}
+nav button[aria-pressed=true]{color:var(--ink);border-bottom-color:var(--acc)}
+#opts button[aria-pressed=true],button[data-a=auto][aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
+.go,.go:hover{background:var(--acc);color:#fff;padding-inline:20px}
+#sum{font-size:13px;margin:8px 0 0}
+#prompt{font:26px Georgia,serif;margin:8px 0 4px}
+#opts{min-height:38px;margin-bottom:8px}
+#stage{position:relative;margin:auto;max-width:max(300px,calc((100vh - var(--used))*1.5));max-width:max(300px,calc((100dvh - var(--used))*1.5))}
+main{--used:370px}main.rep{--used:450px}
+canvas#c{width:100%;aspect-ratio:3/2;background:var(--paper);border:1px solid var(--line);border-radius:12px;touch-action:none;display:block}
+#count{position:absolute;top:10px;right:10px;width:52px;height:52px;pointer-events:none;display:grid;place-items:center;font:600 22px Georgia,serif;color:var(--acc)}
+#count[hidden]{display:none}
+#count svg{position:absolute;inset:0;transform:rotate(-90deg)}
+#count circle{fill:var(--paper);stroke:var(--acc);stroke-width:3;stroke-dasharray:100;animation:drain 3s linear forwards}
+#count span{position:relative}@keyframes drain{to{stroke-dashoffset:100}}
+#tools{margin-top:8px}
+#fb{height:5.8em;overflow-y:auto;font-size:14px;margin-top:4px}
+#thumbs{display:flex;justify-content:safe center;gap:6px;height:72px;overflow-x:auto;font-size:12px;color:var(--mute)}
+#thumbs[hidden]{display:none}#thumbs canvas{width:72px;border:1px solid var(--line);border-radius:4px;background:var(--paper)}
+@media(max-width:480px){header{justify-content:center}nav button{padding-inline:8px}}
+details{margin-top:8px;color:var(--mute);font-size:14px}summary{cursor:pointer}
 </style></head><body><main>
-<h1>Gregg Studio</h1><small>Learn the art of shorthand. Anniversary edition (1929), Unit 1.</small>
-<nav id="nav"></nav><p id="sum" class="m"></p>
+<header><h1>Gregg Studio</h1><nav id="nav"></nav></header><p id="sum" class="m"></p>
 <div id="prompt"></div><div class="row" id="opts"></div>
-<canvas id="c" aria-label="Writing area"></canvas>
+<div id="stage"><canvas id="c" aria-label="Writing area"></canvas><div id="count" role="timer" hidden></div></div>
 <div class="row" id="tools"><button data-a="undo">Undo</button><button data-a="redo">Redo</button><button data-a="clear">Clear</button><button data-a="ref">Show reference</button><button data-a="demo">Play stroke</button><button data-a="submit" class="go">Check</button><button data-a="next">Next</button><button data-a="auto">Auto</button></div>
 <div id="fb" aria-live="polite"></div><div class="row" id="thumbs"></div>
 <details><summary>Settings and sources</summary>
+<p><small>Gregg Shorthand, Anniversary edition (1929), Unit 1.</small></p>
 <div class="row"><label>Pen <input id="pen" type="range" min="1" max="6" step=".5"></label><input id="ink" type="color"><label><input id="guides" type="checkbox"> Guide lines</label></div>
 <div class="row"><button data-a="export">Export progress</button><label class="btn">Import progress<input id="imp" type="file" accept=".json" hidden></label><button data-a="reset">Reset progress</button></div>
 <p><small>Lesson facts follow <a href="https://greggshorthand.github.io/anunit01.html">Anniversary Manual, Unit 1</a> (J. R. Gregg, 1929). The outlines here are independent geometric drawings from that description, not traced from the plates, so check their shapes against the plates. Scores measure shape similarity only; they do not verify your shorthand.</small></p></details>
@@ -79,7 +102,10 @@ const acc=k=>P.stat[k]?P.stat[k].ok/P.stat[k].n:0;
 function pick(){const pool=mode=="Review"?keys.filter(k=>P.stat[k]&&(acc(k)<.8||P.stat[k].due<Date.now())):keys.filter(k=>k!=cur);return pool.length?pool[Math.random()*pool.length|0]:null}
 function speak(){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(S[cur].word))}
 const btn=(t,a,on)=>`<button data-a="${a}" aria-pressed="${!!on}">${t}</button>`;
-function later(f){waiting=true;$("#fb").insertAdjacentHTML("beforeend",'<p class="m">Next in 3 seconds.</p>');timer=setTimeout(()=>{waiting=false;f()},3000)}
+function stop(){clearTimeout(timer);waiting=false;$("#count").hidden=true}
+function later(f){stop();waiting=true;const c=$("#count");c.hidden=false;let n=3;
+c.innerHTML='<svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.9"/></svg><span>3</span>';
+const tick=()=>{if(--n){c.querySelector("span").textContent=n;timer=setTimeout(tick,1000)}else{stop();f()}};timer=setTimeout(tick,1000)}
 function ui(){$("[data-a=auto]").setAttribute("aria-pressed",!!P.auto);$("#nav").innerHTML=["Learn","Practice","Trace","Repeat","Review"].map(m=>btn(m,"mode:"+m,m==mode)).join("");
 const n=Object.values(P.stat).reduce((s,x)=>s+x.n,0),ok=Object.values(P.stat).reduce((s,x)=>s+x.ok,0);$("#sum").textContent=`${Object.keys(P.stat).length} of ${keys.length} symbols practiced. ${n?Math.round(ok/n*100)+"% accuracy over "+n+" attempts.":"Start with Learn, then Trace."}`;
 const s=S[cur],U=cur.toUpperCase(),read=mode=="Practice"&&kind=="Read";let t=`${U}: ${s.say}`,o="";
@@ -87,12 +113,12 @@ if(mode=="Learn"){o=btn("Previous","prev")+btn("Next symbol","next")+`<span>${s.
 if(mode=="Practice"){o=btn("Write it","kind:Write",!read)+btn("Read it","kind:Read",read);if(read){t="Which word or sound is this?";o+=`<input id="ans" placeholder="Type your answer" autocomplete="off">`}else{t=hide?"Listen, then write":`Write “${s.word}”`;o+=btn("Hear it","say")+btn("Dictation","hide",hide)}}
 if(mode=="Repeat"){t=`${U}: attempt ${Math.min(rep+1,total)} of ${total}`;o=`<label>Repetitions <select id="total">${[3,5,10,15].map(v=>`<option ${v==total?"selected":""}>${v}</option>`).join("")}</select></label>`}
 if(mode=="Learn"||mode=="Trace"||mode=="Repeat")o+=`<label>Symbol <select id="sym">${keys.map(k=>`<option value="${k}" ${k==cur?"selected":""}>${k.toUpperCase()} (${S[k].word})</option>`).join("")}</select></label>`;
-$("#prompt").textContent=t;$("#opts").innerHTML=o;$('[data-a=ref]').hidden=$('[data-a=demo]').hidden=read;
+$("#prompt").textContent=t;$("#opts").innerHTML=o;$("#thumbs").hidden=mode!="Repeat";$("main").classList.toggle("rep",mode=="Repeat");$('[data-a=ref]').hidden=$('[data-a=demo]').hidden=read;
 if($("#sym"))$("#sym").onchange=e=>go(e.target.value);if($("#total"))$("#total").onchange=e=>{total=+e.target.value;go(cur)};if($("#ans"))$("#ans").onkeydown=e=>{if(e.key=="Enter")act("submit")};draw()}
-function go(k){clearTimeout(timer);waiting=false;live=null;cancelAnimationFrame(anim);cur=k;strokes=[];redo=[];done=false;show=mode=="Learn"||mode=="Trace";rep=0;$("#thumbs").innerHTML=$("#fb").innerHTML="";if(mode=="Learn"){P.lesson=keys.indexOf(k);save()}ui()}
+function go(k){stop();live=null;cancelAnimationFrame(anim);cur=k;strokes=[];redo=[];done=false;show=mode=="Learn"||mode=="Trace";rep=0;$("#thumbs").innerHTML=$("#fb").innerHTML="";if(mode=="Learn"){P.lesson=keys.indexOf(k);save()}ui()}
 function act(a){const [n,v]=a.split(":");
 if(waiting&&["undo","redo","clear","submit"].includes(n))return;
-if(n=="auto"){P.auto=!P.auto;save();$("[data-a=auto]").setAttribute("aria-pressed",P.auto);return}
+if(n=="auto"){P.auto=!P.auto;save();$("[data-a=auto]").setAttribute("aria-pressed",P.auto);if(!P.auto&&waiting){stop();if(mode=="Repeat"){strokes=[];show=false;done=rep>=total;draw()}}return}
 if(n=="mode"){mode=v;kind="Write";const k=v=="Review"?pick():cur;go(k||cur);if(v=="Review"&&!k)$("#fb").textContent="Nothing is due. Practice a few symbols first.";return}
 if(n=="kind"){kind=v;return go(pick())}
 if(n=="undo"&&strokes.length&&!done)redo.push(strokes.pop());if(n=="redo"&&redo.length&&!done)strokes.push(redo.pop());
