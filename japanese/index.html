@@ -124,7 +124,7 @@ if(n=="clear"){strokes=[];redo=[];done=false;$("#fb").textContent=""}
 if(n=="retry"){if(mode!="Repeat"||rep>=total)return go(cur);stop();cancelAnimationFrame(anim);live=null;strokes=[];redo=[];done=show=false;$("#fb").textContent=""}
 if(n=="ref")show=!show;if(n=="say")speak();if(n=="hide"){hide=!hide;ui();if(hide)speak();return}
 if(n=="demo"){cancelAnimationFrame(anim);show=true;let i=0;const f=()=>{draw(++i);if(i<S[cur].p.length)anim=requestAnimationFrame(f)};return f()}
-if(n=="next"){const i=keys.indexOf(cur);return go(mode=="Learn"?keys[(i+1)%keys.length]:pick()||cur)}
+if(n=="next"){if(mode=="Learn"&&!done&&strokes.length)return act("submit");const i=keys.indexOf(cur);return go(mode=="Learn"?keys[(i+1)%keys.length]:pick()||cur)}
 if(n=="prev")return go(keys[(keys.indexOf(cur)+keys.length-1)%keys.length]);
 if(n=="submit"){const s=S[cur];if(done)return;
 if(mode=="Practice"&&kind=="Read"){const v=$("#ans").value.trim().toLowerCase();if(!v)return;const ok=(v==s.say||v==s.ar);record(ok);done=true;$("#fb").textContent=`${ok?"Correct.":"Not this one."} It is ${label(cur)}.`;return}
