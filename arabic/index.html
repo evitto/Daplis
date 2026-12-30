@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Learn Arabic</title><link rel="icon" type="image/svg+xml" href="icon.svg"><style>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Learn Arabic</title><link rel="manifest" href="../manifest.webmanifest"><link rel="apple-touch-icon" href="../icons/apple.png"><meta name="theme-color" content="#fbfaf6"><link rel="icon" type="image/svg+xml" href="icon.svg"><style>
 :root{--bg:#fbfaf6;--paper:#fffefa;--ink:#262724;--mute:#76776f;--acc:#4d6040;--line:#e4e2d8;--bad:#a9573f}
 *{box-sizing:border-box}html{scrollbar-gutter:stable}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
@@ -145,4 +145,4 @@ $("#book").onclick=()=>{grid();dl.showModal()};$("#libx").onclick=()=>dl.close()
 dl.onclick=e=>{const b=e.target.closest("button");if(!b){const r=dl.getBoundingClientRect();if(e.target==dl&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))dl.close();return}const d=b.dataset;
 if(d.f){filter=d.f;grid()}else if(d.k)detail(d.k);else if("b" in d)grid();else if(d.p)play(d.p);else if(d.m){dl.close();mode=d.m;kind="Write";go(d.s)}};
 addEventListener("resize",()=>draw());ui();
-</script></body></html>
+</script><script>if("serviceWorker" in navigator)navigator.serviceWorker.register("../sw.js")</script></body></html>
