@@ -14,10 +14,10 @@ nav button[aria-pressed=true]{color:var(--ink);border-bottom-color:var(--acc)}
 #opts button[aria-pressed=true],button[data-a=auto][aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
 .go,.go:hover{background:var(--acc);color:#fff;padding-inline:20px}
 #sum{font-size:13px;margin:8px 0 0}
-#prompt{position:absolute;top:28px;left:8px;right:8px;font:clamp(17px,4.5vw,26px)/1.3 Georgia,serif;pointer-events:none}
+#head{position:absolute;top:44px;left:8px;right:8px;pointer-events:none}#prompt{font:clamp(17px,4.5vw,26px)/1.3 Georgia,serif;pointer-events:none}
 #opts{min-height:38px;margin-bottom:8px}
 #stage{position:relative;margin:auto;max-width:max(300px,calc((100vh - var(--used))*1.5));max-width:max(300px,calc((100dvh - var(--used))*1.5))}
-main{--used:325px}main.rep{--used:405px}
+main{--used:240px}main.rep{--used:320px}
 canvas#c{width:100%;aspect-ratio:3/2;background:var(--paper);border:1px solid var(--line);border-radius:12px;touch-action:none;display:block}
 #count{position:absolute;top:10px;right:10px;width:52px;height:52px;pointer-events:none;display:grid;place-items:center;font:600 22px Georgia,serif;color:var(--acc)}
 #count[hidden]{display:none}
@@ -26,7 +26,7 @@ canvas#c{width:100%;aspect-ratio:3/2;background:var(--paper);border:1px solid va
 #count circle{fill:var(--paper);stroke:var(--acc);stroke-width:3;stroke-dasharray:100;animation:drain 3s linear forwards}
 #count span{position:relative}@keyframes drain{to{stroke-dashoffset:100}}
 #tools{margin-top:8px}
-#fb{height:5.8em;overflow-y:auto;font-size:14px;margin-top:4px}
+#fb{font-size:13px;line-height:1.35}#fb p{margin:2px 0}
 #thumbs{display:flex;justify-content:safe center;gap:6px;height:72px;overflow-x:auto;font-size:12px;color:var(--mute)}
 #thumbs[hidden]{display:none}#thumbs canvas{width:72px;border:1px solid var(--line);border-radius:4px;background:var(--paper)}
 @media(max-width:480px){nav{order:1;width:100%}nav button{padding-inline:8px}}
@@ -38,12 +38,13 @@ dialog{width:min(420px,calc(100% - 32px));max-height:calc(100% - 32px);border:1p
 dialog::backdrop{background:#26272466}dialog .row{justify-content:flex-start;gap:12px;margin:12px 0}
 .top{display:flex;justify-content:space-between;align-items:center}h2{font:600 18px Georgia,serif;margin:0}
 @media(max-width:480px){main{padding:8px}#stage{max-width:none}canvas#c{aspect-ratio:auto;height:max(300px,55vh);height:max(300px,55dvh)}}
+.on{position:absolute;background:var(--paper);border-color:var(--line);font-size:13px;padding:4px 10px}#retry{top:8px;right:8px}#prev{bottom:8px;left:8px}#nx{bottom:8px;right:8px}#count{top:46px}#need{white-space:pre-line;text-align:left;line-height:1.35}
 </style></head><body><main>
 <header><a href="../" aria-label="All apps" title="All apps">←</a> <h1>Learn Japanese</h1><nav id="nav"></nav><button id="book" class="icon" aria-label="Library" title="Library" aria-haspopup="dialog"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6C10 4.500 7 4.500 4 5v13c3-.5 6-.5 8 1 2-1.500 5-1.500 8-1V5c-3-.5-6-.5-8 1zv13"/></svg></button><button id="gear" class="icon" aria-label="Settings" title="Settings" aria-haspopup="dialog"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></svg></button></header><p id="sum" class="m"></p>
 <div class="row" id="opts"></div>
-<div id="stage"><div id="prompt" aria-live="polite"></div><canvas id="c" aria-label="Writing area"></canvas><div id="count" role="timer" hidden></div><div id="need" class="m"></div></div>
-<div class="row" id="tools"><button data-a="undo">Undo</button><button data-a="redo">Redo</button><button data-a="clear">Clear</button><button data-a="ref">Show reference</button><button data-a="demo">Play stroke</button><button data-a="submit" class="go">Check</button><button data-a="next">Next</button><button data-a="auto">Auto</button></div>
-<div id="fb" aria-live="polite"></div><div class="row" id="thumbs"></div>
+<div id="stage"><div id="head"><div id="prompt" aria-live="polite"></div><div id="fb" aria-live="polite"></div></div><button data-a="retry" id="retry" class="on">Retry</button><button data-a="prev" id="prev" class="on">Previous</button><button data-a="next" id="nx" class="on">Next</button><canvas id="c" aria-label="Writing area"></canvas><div id="count" role="timer" hidden></div><div id="need" class="m"></div></div>
+<div class="row" id="tools"><button data-a="ref">Show reference</button><button data-a="demo">Play stroke</button><button data-a="submit" class="go">Check</button><button data-a="next" id="tnext">Next</button><button data-a="auto">Auto</button></div>
+<div class="row" id="thumbs"></div>
 <dialog id="lib" aria-labelledby="libh"><div class="top"><h2 id="libh">Library</h2><button id="libx" aria-label="Close">✕</button></div><div id="libb"></div></dialog>
 <dialog id="set" aria-labelledby="seth"><div class="top"><h2 id="seth">Settings</h2><button id="close" aria-label="Close">✕</button></div>
 <p><small>Japanese hiragana and katakana.</small></p>
@@ -58,7 +59,7 @@ const S={};[["h_a","あ","a","M31.01,33c0.88,0.88,2.75,1.82,5.25,1.75c8.62-0.25,
 const st=d.split("~").map(d=>{const e=document.createElementNS("http://www.w3.org/2000/svg","path");e.setAttribute("d",d);const L=e.getTotalLength();return Array.from({length:48},(_,i)=>{const q=e.getPointAtLength(L*i/47);return[q.x*1.1,(q.y-80)*1.1]})});
 S[id]={s:st,p:st.flat(),dots:[],ar,say,word:say,n:ar+" "+say,tip:`Read “${say}”. ${st.length} stroke${st.length>1?"s":""} in order, starting at the green dot.`}});
 const keys=Object.keys(S),label=k=>S[k].n;
-const need=k=>S[k].s.length+" stroke"+(S[k].s.length>1?"s":"")+(S[k].dots.length?" + "+S[k].dots.length+" tap"+(S[k].dots.length>1?"s":""):"");
+const need=k=>S[k].s.length+" stroke"+(S[k].s.length>1?"s":"")+(S[k].dots.length?"\n"+S[k].dots.length+" tap"+(S[k].dots.length>1?"s":""):"");
 // draw the first `part` points of a letter, then its dots
 function glyph(c,k,dx,dy,part,w,col,dash){let left=part;for(const st of S[k].s){if(left<=0)return;path(c,st.slice(0,left).map(q=>[q[0]+dx,q[1]+dy]),w,col,dash);left-=st.length}if(left>=0)S[k].dots.forEach(d=>path(c,[[d[0]+dx,d[1]+dy]],w*2.2,col))}
 const mid=p=>(Math.min(...p.map(q=>q[0]))+Math.max(...p.map(q=>q[0])))/2;
@@ -105,11 +106,11 @@ const tick=()=>{if(--n){c.querySelector("span").textContent=n;timer=setTimeout(t
 function ui(){$("[data-a=auto]").setAttribute("aria-pressed",!!P.auto);$("#nav").innerHTML=["Learn","Practice","Trace","Repeat","Review"].map(m=>btn(m,"mode:"+m,m==mode)).join("");
 const n=Object.values(P.stat).reduce((s,x)=>s+x.n,0),ok=Object.values(P.stat).reduce((s,x)=>s+x.ok,0);$("#sum").textContent=`${Object.keys(P.stat).length} of ${keys.length} items practiced. ${n?Math.round(ok/n*100)+"% accuracy over "+n+" attempts.":"Start with Learn, then Trace."}`;
 const s=S[cur],U=label(cur),read=mode=="Practice"&&kind=="Read";let t=`${U}: ${s.say}`,o="";
-if(mode=="Learn"){o=btn("Previous","prev")+btn("Next","next")+`<span>${s.tip}</span>`}
+if(mode=="Learn"){o=`<span>${s.tip}</span>`}
 if(mode=="Practice"){o=btn("Write it","kind:Write",!read)+btn("Read it","kind:Read",read);if(read){t="Which character is this? Type it in romaji.";o+=`<input id="ans" placeholder="Type your answer" autocomplete="off">`}else{t=hide?"Listen, then write":`Write “${s.word}”`;o+=btn("Hear it","say")+btn("Dictation","hide",hide)}}
 if(mode=="Repeat"){t=`${U}: attempt ${Math.min(rep+1,total)} of ${total}`;o=`<label>Repetitions <select id="total">${[3,5,10,15].map(v=>`<option ${v==total?"selected":""}>${v}</option>`).join("")}</select></label>`}
 if(mode=="Learn"||mode=="Trace"||mode=="Repeat")o+=`<label>Item <select id="sym">${keys.map(k=>`<option value="${k}" ${k==cur?"selected":""}>${label(k)}</option>`).join("")}</select></label>`;
-$("#need").textContent=read?"":need(cur);$("#prompt").textContent=t;$("#opts").innerHTML=o;$("#thumbs").hidden=mode!="Repeat";$("main").classList.toggle("rep",mode=="Repeat");$('[data-a=ref]').hidden=$('[data-a=demo]').hidden=read;
+$("#need").textContent=read?"":need(cur);$("#prompt").textContent=t;$("#opts").innerHTML=o;$("#thumbs").hidden=mode!="Repeat";$("main").classList.toggle("rep",mode=="Repeat");$("#prev").hidden=$("#nx").hidden=mode!="Learn";$("#tnext").hidden=mode=="Learn";$("#retry").hidden=read;$('[data-a=ref]').hidden=$('[data-a=demo]').hidden=read;
 if($("#sym"))$("#sym").onchange=e=>go(e.target.value);if($("#total"))$("#total").onchange=e=>{total=+e.target.value;go(cur)};if($("#ans"))$("#ans").onkeydown=e=>{if(e.key=="Enter")act("submit")};draw()}
 function go(k){stop();live=null;cancelAnimationFrame(anim);cur=k;strokes=[];redo=[];done=false;show=mode=="Learn"||mode=="Trace";rep=0;$("#thumbs").innerHTML=$("#fb").innerHTML="";if(mode=="Learn"){P.lesson=keys.indexOf(k);save()}ui()}
 function act(a){const [n,v]=a.split(":");
@@ -119,6 +120,7 @@ if(n=="mode"){mode=v;kind="Write";const k=v=="Review"?pick():cur;go(k||cur);if(v
 if(n=="kind"){kind=v;return go(pick())}
 if(n=="undo"&&strokes.length&&!done)redo.push(strokes.pop());if(n=="redo"&&redo.length&&!done)strokes.push(redo.pop());
 if(n=="clear"){strokes=[];redo=[];done=false;$("#fb").textContent=""}
+if(n=="retry"){if(mode!="Repeat"||rep>=total)return go(cur);stop();cancelAnimationFrame(anim);live=null;strokes=[];redo=[];done=show=false;$("#fb").textContent=""}
 if(n=="ref")show=!show;if(n=="say")speak();if(n=="hide"){hide=!hide;ui();if(hide)speak();return}
 if(n=="demo"){cancelAnimationFrame(anim);show=true;let i=0;const f=()=>{draw(++i);if(i<S[cur].p.length)anim=requestAnimationFrame(f)};return f()}
 if(n=="next"){const i=keys.indexOf(cur);return go(mode=="Learn"?keys[(i+1)%keys.length]:pick()||cur)}
