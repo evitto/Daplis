@@ -17,7 +17,7 @@ nav button[aria-pressed=true]{color:var(--ink);border-bottom-color:var(--acc)}
 #head{position:absolute;top:44px;left:8px;right:8px;pointer-events:none}#prompt{font:clamp(17px,4.5vw,26px)/1.3 Georgia,serif;pointer-events:none}
 #opts{min-height:38px;margin-bottom:8px}
 #stage{position:relative;margin:auto;max-width:max(300px,calc((100vh - var(--used))*1.5));max-width:max(300px,calc((100dvh - var(--used))*1.5))}
-main{--used:240px}main.rep{--used:320px}
+main{--used:300px}
 canvas#c{width:100%;aspect-ratio:3/2;background:var(--paper);border:1px solid var(--line);border-radius:12px;touch-action:none;display:block}
 #count{position:absolute;top:10px;right:10px;width:52px;height:52px;pointer-events:none;display:grid;place-items:center;font:600 22px Georgia,serif;color:var(--acc)}
 #count[hidden]{display:none}
@@ -37,8 +37,9 @@ dialog{width:min(420px,calc(100% - 32px));max-height:calc(100% - 32px);border:1p
 #big{border:1px solid var(--line);border-radius:8px;max-width:360px;margin:8px auto}#libb [aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
 dialog::backdrop{background:#26272466}dialog .row{justify-content:flex-start;gap:12px;margin:12px 0}
 .top{display:flex;justify-content:space-between;align-items:center}h2{font:600 18px Georgia,serif;margin:0}
-@media(max-width:480px){main{padding:8px}#stage{max-width:none}canvas#c{aspect-ratio:auto;height:max(340px,60vh);height:max(340px,60dvh)}}
+@media(max-width:480px){main{padding:8px}#stage{max-width:none}canvas#c{aspect-ratio:auto;height:max(300px,calc(100vh - 390px));height:max(300px,calc(100svh - 390px))}}
 .on{position:absolute;background:var(--paper);border-color:var(--line);width:36px;height:36px;padding:0;display:grid;place-items:center;color:var(--mute)}.on[hidden]{display:none}#retry{top:8px;right:8px}#prev{bottom:8px;left:8px}#nx{bottom:8px;right:8px}#count{top:46px}#need{white-space:pre-line;text-align:left;line-height:1.35}
+#sum{height:3em;overflow:hidden}#opts{height:90px;overflow-y:auto;align-content:safe center}@media(max-width:480px){#opts{height:100px}#opts span{font-size:13px;line-height:1.35}}
 </style></head><body><main>
 <header><a href="../" aria-label="All apps" title="All apps">←</a> <h1>Gregg Studio</h1><nav id="nav"></nav><button id="book" class="icon" aria-label="Library" title="Library" aria-haspopup="dialog"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6C10 4.500 7 4.500 4 5v13c3-.5 6-.5 8 1 2-1.500 5-1.500 8-1V5c-3-.5-6-.5-8 1zv13"/></svg></button><button id="gear" class="icon" aria-label="Settings" title="Settings" aria-haspopup="dialog"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></svg></button></header><p id="sum" class="m"></p>
 <div class="row" id="opts"></div>
