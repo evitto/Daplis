@@ -37,6 +37,7 @@ dialog{width:min(420px,calc(100% - 32px));max-height:calc(100% - 32px);border:1p
 #big{border:1px solid var(--line);border-radius:8px;max-width:360px;margin:8px auto}#libb [aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
 dialog::backdrop{background:#26272466}dialog .row{justify-content:flex-start;gap:12px;margin:12px 0}
 .top{display:flex;justify-content:space-between;align-items:center}h2{font:600 18px Georgia,serif;margin:0}
+@media(max-width:480px){main{padding:8px}#stage{max-width:none}canvas#c{aspect-ratio:auto;height:max(300px,55vh);height:max(300px,55dvh)}}
 </style></head><body><main>
 <header><a href="../" aria-label="All apps" title="All apps">←</a> <h1>Learn Arabic</h1><nav id="nav"></nav><button id="book" class="icon" aria-label="Library" title="Library" aria-haspopup="dialog"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6C10 4.500 7 4.500 4 5v13c3-.5 6-.5 8 1 2-1.500 5-1.500 8-1V5c-3-.5-6-.5-8 1zv13"/></svg></button><button id="gear" class="icon" aria-label="Settings" title="Settings" aria-haspopup="dialog"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></svg></button></header><p id="sum" class="m"></p>
 <div class="row" id="opts"></div>
@@ -46,7 +47,7 @@ dialog::backdrop{background:#26272466}dialog .row{justify-content:flex-start;gap
 <dialog id="lib" aria-labelledby="libh"><div class="top"><h2 id="libh">Library</h2><button id="libx" aria-label="Close">✕</button></div><div id="libb"></div></dialog>
 <dialog id="set" aria-labelledby="seth"><div class="top"><h2 id="seth">Settings</h2><button id="close" aria-label="Close">✕</button></div>
 <p><small>Arabic alphabet, standalone forms.</small></p>
-<div class="row"><label>Pen <input id="pen" type="range" min="1" max="6" step=".5"></label><input id="ink" type="color"><label><input id="guides" type="checkbox"> Guide lines</label><label>Countdown <select id="secs"><option value="1">1 s</option><option value="2">2 s</option><option value="3">3 s</option><option value="5">5 s</option><option value="8">8 s</option><option value="10">10 s</option></select></label></div>
+<div class="row"><label>Character size <input id="zoom" type="range" min="0.75" max="2" step="0.05"></label><label>Pen <input id="pen" type="range" min="1" max="6" step=".5"></label><input id="ink" type="color"><label><input id="guides" type="checkbox"> Guide lines</label><label>Countdown <select id="secs"><option value="1">1 s</option><option value="2">2 s</option><option value="3">3 s</option><option value="5">5 s</option><option value="8">8 s</option><option value="10">10 s</option></select></label></div>
 <div class="row"><button data-a="export">Export progress</button><label class="btn">Import progress<input id="imp" type="file" accept=".json" hidden></label><button data-a="reset">Reset progress</button></div>
 <p><small>The letter shapes are simplified hand-drawn outlines. Check them with someone who writes Arabic. Scores measure shape similarity only.</small></p><p id="msg" class="m" role="status"></p></dialog>
 </main><script>
@@ -62,7 +63,7 @@ const need=k=>S[k].s.length+" stroke"+(S[k].s.length>1?"s":"")+(S[k].dots.length
 // draw the first `part` points of a letter, then its dots
 function glyph(c,k,dx,dy,part,w,col,dash){let left=part;for(const st of S[k].s){if(left<=0)return;path(c,st.slice(0,left).map(q=>[q[0]+dx,q[1]+dy]),w,col,dash);left-=st.length}if(left>=0)S[k].dots.forEach(d=>path(c,[[d[0]+dx,d[1]+dy]],w*2.2,col))}
 const mid=p=>(Math.min(...p.map(q=>q[0]))+Math.max(...p.map(q=>q[0])))/2;
-let P={stat:{},lesson:0,pen:2.5,secs:3,ink:"#2d2e2b",guides:true};
+let P={stat:{},lesson:0,pen:2.5,secs:3,ink:"#2d2e2b",guides:true,zoom:innerWidth<=480?1.4:1};
 try{Object.assign(P,JSON.parse(localStorage.arabic||"{}"))}catch{}
 const save=()=>{try{localStorage.arabic=JSON.stringify(P)}catch{}};
 let mode="Learn",kind="Write",cur=keys[P.lesson]||"alif",strokes=[],redo=[],live=null,show=true,done=false,rep=0,total=5,anim=0,hide=false,confirmReset=0,timer=0,waiting=false;
@@ -71,13 +72,15 @@ function placed(k){const dx=180-mid(S[k].p);return S[k].p.map(q=>[q[0]+dx,q[1]+B
 function path(c,pts,w,col,dash=[]){c.strokeStyle=col;c.lineWidth=w;c.lineCap=c.lineJoin="round";c.setLineDash(dash);c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));if(pts.length==1)c.lineTo(pts[0][0]+.1,pts[0][1]);c.stroke();c.setLineDash([])}
 function mine(c,s){if(s.length<2)return path(c,s,P.pen,P.ink);for(let i=1;i<s.length;i++)path(c,[s[i-1],s[i]],P.pen*(.5+(s[i][2]||.5)),P.ink)}
 function guideStyle(){if(mode=="Trace")return show?["#b9b7ad",[5,5]]:null;if(mode=="Repeat"){const f=[["#8d8f84",[]],["#c6c4ba",[]],["#c6c4ba",[4,6]],null][Math.min(3,Math.floor(rep*4/total))];return show?["#8d8f84",[]]:f}return show?["#9da592",[5,4]]:null}
-function draw(part){const d=devicePixelRatio||1,w=cv.clientWidth*d,h=w*H/W;if(cv.width!=Math.round(w)){cv.width=w;cv.height=h}cx.setTransform(cv.width/W,0,0,cv.width/W,0,0);cx.clearRect(0,0,W,H);
-if(P.guides){path(cx,[[0,BASE-100],[W,BASE-100]],.6,"#e3e0d5");path(cx,[[0,BASE],[W,BASE]],1,"#c9c6b8");}
+// Character size is a zoom of the view, capped so the reference always fits. Strokes stay in the same units.
+function view(){const k=cv.clientWidth/W,hv=cv.clientHeight/k,r=placed(cur),far=(i,c)=>Math.max(1,...r.map(q=>Math.abs(q[i]-c)));return{k,oy:(hv-H)/2,z:Math.min(+P.zoom||1,170/far(0,180),(hv/2-12)/far(1,120))}}
+function draw(part){const d=devicePixelRatio||1,w=Math.round(cv.clientWidth*d),h=Math.round(cv.clientHeight*d);if(cv.width!=w||cv.height!=h){cv.width=w;cv.height=h}const v=view(),m=w/W;cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,w,h);cx.setTransform(m*v.z,0,0,m*v.z,m*180*(1-v.z),m*(120*(1-v.z)+v.oy));
+if(P.guides){path(cx,[[-W,BASE-100],[2*W,BASE-100]],.6,"#e3e0d5");path(cx,[[-W,BASE],[2*W,BASE]],1,"#c9c6b8");}
 const g=kind=="Read"&&mode=="Practice"?["#2d2e2b",[]]:guideStyle();
 if(g){const r=placed(cur);const dx=180-mid(S[cur].p);glyph(cx,cur,dx,BASE,999,2,g[0],g[1]);if(!(mode=="Practice"&&kind=="Read")){const a=r[0],i=10,b=r[i],z=r[i-2],t=Math.atan2(b[1]-z[1],b[0]-z[0]);cx.fillStyle="#4d6040";cx.beginPath();cx.arc(a[0],a[1],3.5,0,7);cx.fill();path(cx,[[b[0]-7*Math.cos(t-.6),b[1]-7*Math.sin(t-.6)],b,[b[0]-7*Math.cos(t+.6),b[1]-7*Math.sin(t+.6)]],1.5,"#4d6040")}
 if(part)glyph(cx,cur,dx,BASE,part,3,"#4d6040")}
 strokes.forEach(s=>mine(cx,s));if(live)mine(cx,live)}
-const at=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height,e.pointerType=="pen"?e.pressure:.5]};
+const at=e=>{const r=cv.getBoundingClientRect();const v=view();return[((e.clientX-r.left)/v.k-180)/v.z+180,((e.clientY-r.top)/v.k-v.oy-120)/v.z+120,e.pointerType=="pen"?e.pressure:.5]};
 cv.onpointerdown=e=>{if(live||done||(kind=="Read"&&mode=="Practice")||e.button>0)return;cv.setPointerCapture(e.pointerId);live=[at(e)];live.id=e.pointerId;draw()};
 cv.onpointermove=e=>{if(live&&e.pointerId==live.id){live.push(at(e));draw()}};
 cv.onpointerup=cv.onpointercancel=e=>{if(live&&e.pointerId==live.id){const s=live;strokes.push(s);redo=[];live=null;draw();if(P.auto&&e.type=="pointerup"&&strokes.filter(q=>len(q)>6).length>=S[cur].s.length&&strokes.filter(q=>len(q)<=6).length>=S[cur].dots.length)act("submit")}};
@@ -132,8 +135,8 @@ if(n=="export"){const l=document.createElement("a");l.href=URL.createObjectURL(n
 if(n=="reset"){const b=$('[data-a=reset]');if(Date.now()-confirmReset>4000){confirmReset=Date.now();b.textContent="Tap again to erase";setTimeout(()=>b.textContent="Reset progress",4000)}else{P.stat={};P.lesson=0;save();b.textContent="Reset progress";go("alif")}return}
 draw()}
 document.onclick=e=>{const b=e.target.closest("[data-a]");if(b)act(b.dataset.a)};
-$("#pen").value=P.pen;$("#ink").value=P.ink;$("#guides").checked=P.guides;$("#secs").value=P.secs;const dg=$("#set");$("#gear").onclick=()=>{$("#msg").textContent="";dg.showModal()};$("#close").onclick=()=>dg.close();dg.onclick=e=>{if(e.target==dg){const r=dg.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dg.close()}};$("#secs").onchange=e=>{P.secs=+e.target.value;save()};
-["pen","ink","guides"].forEach(i=>$("#"+i).oninput=e=>{P[i]=i=="guides"?e.target.checked:i=="pen"?+e.target.value:e.target.value;save();draw()});
+$("#zoom").value=P.zoom;$("#pen").value=P.pen;$("#ink").value=P.ink;$("#guides").checked=P.guides;$("#secs").value=P.secs;const dg=$("#set");$("#gear").onclick=()=>{$("#msg").textContent="";dg.showModal()};$("#close").onclick=()=>dg.close();dg.onclick=e=>{if(e.target==dg){const r=dg.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dg.close()}};$("#secs").onchange=e=>{P.secs=+e.target.value;save()};
+["pen","ink","guides","zoom"].forEach(i=>$("#"+i).oninput=e=>{P[i]=i=="guides"?e.target.checked:i=="pen"||i=="zoom"?+e.target.value:e.target.value;save();draw()});
 $("#imp").onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(typeof d.stat!="object"||!Object.values(d.stat).every(x=>x&&[x.n,x.ok,x.box,x.due].every(Number.isFinite)))throw 0;P.stat=d.stat;save();ui()}catch{$("#msg").textContent="That file isn't a Learn Arabic progress export."}e.target.value=""};
 const dl=$("#lib"),dc=(a,b)=>keys.filter(k=>S[k].dots.length>=a&&S[k].dots.length<=b),groups={All:keys,"No dots":dc(0,0),"One dot":dc(1,1),"2–3 dots":dc(2,3)};let filter="All",query="",libAnim=0;
 function sketch(c,k,part=999){c.width=360;c.height=240;const x=c.getContext("2d");x.scale(1.6,1.6);const dx=112-mid(S[k].p),dy=92;glyph(x,k,dx,dy,part,4,"#262724");const a=S[k].p[0];x.fillStyle="#4d6040";x.beginPath();x.arc(a[0]+dx,a[1]+dy,5,0,7);x.fill()}
