@@ -12,7 +12,7 @@ Gregg Shorthand, Anniversary edition (1929): the Unit 1 strokes (K G R L N M T D
 The outlines are approximations and are not fully verified against the manual's plates. Some phrases were built by the same joining pattern without a plate to check. Source: https://greggshorthand.github.io/anunit01.html
 
 ### Learn Arabic (`arabic/`)
-The 28 letters in their standalone form. The shapes are simplified hand-drawn outlines, so check them with someone who writes Arabic. Joined forms, vowel marks and words are not built yet.
+The 28 letters in their standalone and joined forms. The shapes are simplified hand-drawn outlines, so check them with someone who writes Arabic. Vowel marks and words are not built yet.
 
 ### Learn Japanese (`japanese/`)
 46 hiragana and 46 katakana, with stroke order. Kanji and the dotted sounds (such as が and ぱ) are not built yet.
